@@ -206,7 +206,8 @@ builder.Services.AddCors(options =>
                   origin.StartsWith("http://localhost") ||
                   origin.StartsWith("https://localhost") ||
                   origin.EndsWith(".netlify.app") ||
-                  origin == "https://muscat-municipality-ffm.netlify.app")
+                  origin == "https://muscat-municipality-ffm.netlify.app" ||
+                  origin == "https://muscat-municipality-30-dec.netlify.app")
               .AllowAnyHeader()
               .AllowAnyMethod()
               .AllowCredentials();
