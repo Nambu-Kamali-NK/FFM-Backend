@@ -232,11 +232,56 @@ public class NotificationsController : ControllerBase
     [HttpGet("unread-count")]
     public IActionResult GetUnreadCount()
     {
+        var unreadCount = _history.Count(i => !i.IsRead);
+        var urgentCount = _history.Count(i => !i.IsRead && (i.Priority == "CRITICAL" || i.Priority == "HIGH"));
         return Ok(new
         {
             success = true,
-            unreadCount = 3,
-            urgentCount = 1,
+            unreadCount,
+            urgentCount,
+            timestamp = DateTime.UtcNow
+        });
+    }
+
+    /// <summary>
+    /// Marks one, multiple, or all notifications as read.
+    /// </summary>
+    [HttpPut("read")]
+    public IActionResult MarkAsRead([FromBody] MarkReadRequest? request)
+    {
+        if (request == null || request.MarkAll == true)
+        {
+            foreach (var item in _history)
+            {
+                item.IsRead = true;
+            }
+        }
+        else
+        {
+            var idSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (!string.IsNullOrWhiteSpace(request.NotificationId))
+                idSet.Add(request.NotificationId);
+            if (request.NotificationIds != null)
+            {
+                foreach (var nid in request.NotificationIds)
+                {
+                    if (!string.IsNullOrWhiteSpace(nid)) idSet.Add(nid);
+                }
+            }
+
+            foreach (var item in _history)
+            {
+                if (idSet.Contains(item.Id))
+                {
+                    item.IsRead = true;
+                }
+            }
+        }
+
+        return Ok(new
+        {
+            success = true,
+            unreadCount = _history.Count(i => !i.IsRead),
             timestamp = DateTime.UtcNow
         });
     }
@@ -316,7 +361,15 @@ public class NotificationHistoryItem
     public int DeliveredCount { get; set; }
     public int FailedCount { get; set; }
     public string Status { get; set; } = "DELIVERED";
+    public bool IsRead { get; set; }
     public DateTime CreatedAt { get; set; }
+}
+
+public class MarkReadRequest
+{
+    public string? NotificationId { get; set; }
+    public string[]? NotificationIds { get; set; }
+    public bool? MarkAll { get; set; }
 }
 
 public class NotificationTemplateDto
