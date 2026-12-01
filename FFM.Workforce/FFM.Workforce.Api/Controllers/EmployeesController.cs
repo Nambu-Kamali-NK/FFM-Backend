@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
 using MediatR;
 using FFM.Workforce.Application.Commands;
 using FFM.Workforce.Application.DTOs;
@@ -16,12 +17,19 @@ namespace FFM.Workforce.Api.Controllers
     {
         private readonly IMediator _mediator;
         private readonly ICurrentUserService _currentUserService;
+        private readonly IEmployeeRepository? _employeeRepository;
 
-        public EmployeesController(IMediator mediator, ICurrentUserService currentUserService)
+        public EmployeesController(
+            IMediator mediator,
+            ICurrentUserService currentUserService,
+            IEmployeeRepository? employeeRepository = null)
         {
             _mediator = mediator;
             _currentUserService = currentUserService;
+            _employeeRepository = employeeRepository;
         }
+
+        public record DeleteEmployeeRequest(int Id);
 
         /// <summary>
         /// Creates a new employee.
@@ -209,5 +217,73 @@ namespace FFM.Workforce.Api.Controllers
                 return Ok(ApiResponse<object>.Ok(new { count, isActive = false }, $"{count} employee(s) deactivated successfully."));
             }
         }
+
+        /// <summary>
+        /// Permanently deletes an employee record and associated data from the PostgreSQL database (Zero Path Param).
+        /// </summary>
+        [Authorize(Policy = "CanEditEmployee")]
+        [HttpPost("delete")]
+        [Consumes("application/json")]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> DeleteByBody(
+            [FromBody] DeleteEmployeeRequest request,
+            CancellationToken cancellationToken)
+        {
+            if (request == null || request.Id <= 0)
+            {
+                return BadRequest(ApiResponse<object>.Fail("BAD_REQUEST", "Invalid employee ID.", "Validation error"));
+            }
+
+            var repo = _employeeRepository ?? HttpContext.RequestServices.GetService<IEmployeeRepository>();
+            if (repo == null)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, ApiResponse<object>.Fail("INTERNAL_ERROR", "Employee repository unavailable.", "Server error"));
+            }
+
+            var deleted = await repo.DeleteByIdAsync(request.Id);
+            if (!deleted)
+            {
+                return NotFound(ApiResponse<object>.Fail("NOT_FOUND", $"Employee with ID {request.Id} was not found.", "Not found"));
+            }
+
+            return Ok(ApiResponse<object>.Ok(new { id = request.Id, deleted = true }, "Employee deleted permanently from database."));
+        }
+
+        /// <summary>
+        /// Deletes an employee record via HTTP DELETE with query parameter (?id=123).
+        /// </summary>
+        [Authorize(Policy = "CanEditEmployee")]
+        [HttpDelete]
+        public async Task<IActionResult> DeleteByQuery([FromQuery] int id, CancellationToken cancellationToken)
+        {
+            if (id <= 0)
+            {
+                return BadRequest(ApiResponse<object>.Fail("BAD_REQUEST", "Invalid employee ID.", "Validation error"));
+            }
+
+            var repo = _employeeRepository ?? HttpContext.RequestServices.GetService<IEmployeeRepository>();
+            if (repo == null)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, ApiResponse<object>.Fail("INTERNAL_ERROR", "Employee repository unavailable.", "Server error"));
+            }
+
+            var deleted = await repo.DeleteByIdAsync(id);
+            if (!deleted)
+            {
+                return NotFound(ApiResponse<object>.Fail("NOT_FOUND", $"Employee with ID {id} was not found.", "Not found"));
+            }
+
+            return Ok(ApiResponse<object>.Ok(new { id, deleted = true }, "Employee deleted permanently from database."));
+        }
+
+        /// <summary>
+        /// Deletes an employee record via HTTP DELETE route parameter (/{id}).
+        /// </summary>
+        [Authorize(Policy = "CanEditEmployee")]
+        [HttpDelete("{id:int}")]
+        public Task<IActionResult> DeleteByRoute(int id, CancellationToken cancellationToken)
+            => DeleteByQuery(id, cancellationToken);
     }
 }

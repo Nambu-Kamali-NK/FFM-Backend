@@ -18,6 +18,7 @@ namespace FFM.Workforce.Application.Interfaces
         Task<bool> IsMobileTakenByOtherAsync(string mobile, int excludeEmployeeId);
         Task<List<int>> GetManagerChainAsync(int managerId);
         Task AddAsync(Employee employee);
+        Task<bool> DeleteByIdAsync(int employeeId);
         Task SaveChangesAsync();
     }
 }
