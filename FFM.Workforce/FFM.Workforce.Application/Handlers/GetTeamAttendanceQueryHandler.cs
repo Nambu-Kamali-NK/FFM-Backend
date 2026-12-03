@@ -34,7 +34,9 @@ namespace FFM.Workforce.Application.Handlers
             bool isPrivileged = roles.Any(r => r.Equals("ADMIN", StringComparison.OrdinalIgnoreCase) ||
                                                r.Equals("SYSTEM_ADMIN", StringComparison.OrdinalIgnoreCase) ||
                                                r.Equals("SYSTEM ADMIN", StringComparison.OrdinalIgnoreCase) ||
-                                               r.Equals("MANAGER", StringComparison.OrdinalIgnoreCase));
+                                               r.Equals("EXECUTIVE", StringComparison.OrdinalIgnoreCase) ||
+                                               r.Equals("MANAGER", StringComparison.OrdinalIgnoreCase) ||
+                                               r.Equals("SUPERVISOR", StringComparison.OrdinalIgnoreCase));
 
             if (!isPrivileged)
             {
@@ -49,7 +51,9 @@ namespace FFM.Workforce.Application.Handlers
 
             bool isAdmin = roles.Any(r => r.Equals("ADMIN", StringComparison.OrdinalIgnoreCase) ||
                                           r.Equals("SYSTEM_ADMIN", StringComparison.OrdinalIgnoreCase) ||
-                                          r.Equals("SYSTEM ADMIN", StringComparison.OrdinalIgnoreCase));
+                                          r.Equals("SYSTEM ADMIN", StringComparison.OrdinalIgnoreCase) ||
+                                          r.Equals("EXECUTIVE", StringComparison.OrdinalIgnoreCase) ||
+                                          r.Equals("SUPERVISOR", StringComparison.OrdinalIgnoreCase));
 
             if (!isAdmin && managerEmp != null)
             {
@@ -70,7 +74,10 @@ namespace FFM.Workforce.Application.Handlers
                 request.Date,
                 request.Status,
                 request.Page,
-                request.PageSize);
+                request.PageSize,
+                request.StartDate,
+                request.EndDate,
+                request.EmployeeId);
 
             // 4. Map DTOs
             var items = results.Select(x => new TeamAttendanceDto

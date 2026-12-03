@@ -195,7 +195,10 @@ namespace FFM.Workforce.Api.Controllers
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> GetTeamAttendance(
             [FromQuery] Guid? orgUnitId,
+            [FromQuery] int? employeeId,
             [FromQuery] DateTime? date,
+            [FromQuery] DateTime? startDate,
+            [FromQuery] DateTime? endDate,
             [FromQuery] AttendanceStatus? status,
             [FromQuery] int page = 1,
             [FromQuery] int pageSize = 20,
@@ -205,7 +208,10 @@ namespace FFM.Workforce.Api.Controllers
             {
                 ActorUserId = _currentUserService.GetUserId(),
                 OrgUnitId = orgUnitId,
+                EmployeeId = employeeId,
                 Date = date,
+                StartDate = startDate,
+                EndDate = endDate,
                 Status = status,
                 Page = page,
                 PageSize = pageSize

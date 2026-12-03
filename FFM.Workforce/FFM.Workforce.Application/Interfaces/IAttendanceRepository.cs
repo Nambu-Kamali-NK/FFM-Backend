@@ -21,7 +21,10 @@ namespace FFM.Workforce.Application.Interfaces
             DateTime? date,
             AttendanceStatus? status,
             int page,
-            int pageSize);
+            int pageSize,
+            DateTime? startDate = null,
+            DateTime? endDate = null,
+            int? employeeId = null);
         Task AddAsync(AttendanceRecord attendance);
         Task AddAuditLogAsync(AttendanceAuditLog auditLog);
         Task SaveChangesAsync();

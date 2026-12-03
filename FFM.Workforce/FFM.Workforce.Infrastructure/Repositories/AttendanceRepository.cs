@@ -80,16 +80,40 @@ public class AttendanceRepository : IAttendanceRepository
         DateTime? date,
         AttendanceStatus? status,
         int page,
-        int pageSize)
+        int pageSize,
+        DateTime? startDate = null,
+        DateTime? endDate = null,
+        int? employeeId = null)
     {
-        var targetDate = date.HasValue
-            ? DateTime.SpecifyKind(date.Value.Date, DateTimeKind.Utc)
-            : DateTime.SpecifyKind(DateTime.UtcNow.Date, DateTimeKind.Utc);
-
         var query = from a in _dbContext.AttendanceRecords.AsNoTracking().Include(x => x.Breaks)
                     join e in _dbContext.Employees.AsNoTracking() on a.EmployeeId equals e.Id
-                    where a.WorkDate == targetDate
                     select new { Attendance = a, Employee = e };
+
+        if (startDate.HasValue || endDate.HasValue)
+        {
+            if (startDate.HasValue)
+            {
+                var startUtc = DateTime.SpecifyKind(startDate.Value.Date, DateTimeKind.Utc);
+                query = query.Where(x => x.Attendance.WorkDate >= startUtc);
+            }
+            if (endDate.HasValue)
+            {
+                var endUtc = DateTime.SpecifyKind(endDate.Value.Date, DateTimeKind.Utc);
+                query = query.Where(x => x.Attendance.WorkDate <= endUtc);
+            }
+        }
+        else
+        {
+            var targetDate = date.HasValue
+                ? DateTime.SpecifyKind(date.Value.Date, DateTimeKind.Utc)
+                : DateTime.SpecifyKind(DateTime.UtcNow.Date, DateTimeKind.Utc);
+            query = query.Where(x => x.Attendance.WorkDate == targetDate);
+        }
+
+        if (employeeId.HasValue)
+        {
+            query = query.Where(x => x.Attendance.EmployeeId == employeeId.Value);
+        }
 
         if (orgUnitId.HasValue)
         {
