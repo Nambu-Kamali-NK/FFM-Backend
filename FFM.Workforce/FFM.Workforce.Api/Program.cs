@@ -11,6 +11,7 @@ using FFM.Workforce.Application.Validators;
 using FFM.Workforce.Api.Middleware;
 using FFM.Workforce.Api.Converters;
 using FFM.Workforce.Api.Hubs;
+using FFM.Workforce.Api.Services;
 using FFM.Workforce.Infrastructure;
 using FFM.Workforce.Infrastructure.Repositories;
 using FFM.Workforce.Infrastructure.Services;
@@ -39,6 +40,7 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.Converters.Add(new NullableUtcDateTimeJsonConverter());
     });
 builder.Services.AddSignalR();
+builder.Services.AddScoped<IEmailSender, EmailSender>();
 builder.Services.AddHealthChecks();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>

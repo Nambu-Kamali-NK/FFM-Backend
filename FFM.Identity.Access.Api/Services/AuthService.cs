@@ -25,19 +25,22 @@ namespace FFM.Identity.Access.Api.Services
         private readonly IRefreshTokenService _refreshTokenService;
         private readonly IEmailSender? _emailSender;
         private readonly ISmsSender? _smsSender;
+        private readonly MfaOptions _mfaOptions;
 
         public AuthService(
             IdentityDbContext dbContext,
             IOptions<JwtOptions> jwtOptions,
             IRefreshTokenService refreshTokenService,
             IEmailSender? emailSender = null,
-            ISmsSender? smsSender = null)
+            ISmsSender? smsSender = null,
+            IOptions<MfaOptions>? mfaOptions = null)
         {
             _dbContext = dbContext;
             _jwtOptions = jwtOptions.Value;
             _refreshTokenService = refreshTokenService;
             _emailSender = emailSender;
             _smsSender = smsSender;
+            _mfaOptions = mfaOptions?.Value ?? new MfaOptions();
         }
 
         private const string DummyHash = "$2a$11$KUlNqk79GTWm33D/JBI2Re59uGyHGnfsYbq0Mo3.uuJbJXIW0bwKy";
@@ -124,7 +127,7 @@ namespace FFM.Identity.Access.Api.Services
             await _dbContext.SaveChangesAsync();
 
             // ================= 2-FACTOR AUTHENTICATION CHECK =================
-            if (user.MfaEnabled)
+            if (user.MfaEnabled || _mfaOptions.RequireForAllUsers)
             {
                 // Invalidate any existing active challenges for this user
                 var existingChallenges = await _dbContext.MfaChallenges

@@ -11,10 +11,12 @@ using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 using FFM.Identity.Access.Domain.Entities;
+using FFM.Workforce.Api.Services;
 using FFM.Workforce.Infrastructure;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 
 namespace FFM.Workforce.Api.Controllers
@@ -25,6 +27,8 @@ namespace FFM.Workforce.Api.Controllers
     public class AuthController : ControllerBase
     {
         private readonly WorkforceDbContext _dbContext;
+        private readonly IEmailSender _emailSender;
+        private readonly IConfiguration _config;
         public static readonly SymmetricSecurityKey JwtSecret =
             new(Encoding.UTF8.GetBytes("SuperSecretDevelopmentKey123!_FFM_Production_Key_2026_Secure"));
 
@@ -32,15 +36,18 @@ namespace FFM.Workforce.Api.Controllers
         private static readonly ConcurrentDictionary<string, MfaChallengeSession> ActiveMfaChallenges = new();
         private static readonly ConcurrentDictionary<int, string> UserTotpSecrets = new();
 
-        public AuthController(WorkforceDbContext dbContext)
+        public AuthController(WorkforceDbContext dbContext, IEmailSender emailSender, IConfiguration config)
         {
             _dbContext = dbContext;
+            _emailSender = emailSender;
+            _config = config;
         }
 
         public record LoginRequest(string Username, string Password, string? DeviceId = null);
         public record MfaSetupResponse(string Secret, string QrCodeUri, string ManualEntryKey, string Issuer, string Account);
         public record MfaEnableRequest(string Secret, string VerificationCode);
         public record MfaVerifyRequest(string MfaChallengeId, string VerificationCode);
+        public record MfaResendRequest(string MfaChallengeId);
         public record MfaDisableRequest(string Password, string? VerificationCode);
         public record OAuthLoginRequest(string Provider, string IdToken, string? AccessToken);
 
@@ -49,6 +56,7 @@ namespace FFM.Workforce.Api.Controllers
             public int UserId { get; set; }
             public string UserEmail { get; set; } = string.Empty;
             public string Secret { get; set; } = string.Empty;
+            public string EmailOtp { get; set; } = string.Empty;
             public DateTime ExpiresAt { get; set; }
             public int FailedAttempts { get; set; }
         }
@@ -153,28 +161,45 @@ namespace FFM.Workforce.Api.Controllers
                 }
             }
 
-            // Check if MFA is required for this account
-            if (user.MfaEnabled)
+            // Enforce Two-Step Verification (2FA) for all users (or when explicitly enabled on account)
+            var requireMfaForAll = _config.GetValue("Mfa:RequireForAllUsers", true);
+            if (user.MfaEnabled || requireMfaForAll)
             {
                 var challengeId = Guid.NewGuid().ToString("N");
-                var secret = UserTotpSecrets.TryGetValue(user.Id, out var s) ? s : GenerateBase32Secret(20);
-                UserTotpSecrets[user.Id] = secret;
+                var totpSecret = UserTotpSecrets.TryGetValue(user.Id, out var s) ? s : string.Empty;
+                var emailOtp = RandomNumberGenerator.GetInt32(100000, 1000000).ToString("D6");
+
+                var targetEmail = user.UsernameOrEmail;
+                if (string.IsNullOrWhiteSpace(targetEmail) || !targetEmail.Contains('@'))
+                {
+                    var linkedEmp = await _dbContext.Employees.FirstOrDefaultAsync(e => e.UserId == user.Id);
+                    if (!string.IsNullOrWhiteSpace(linkedEmp?.Email))
+                    {
+                        targetEmail = linkedEmp.Email;
+                    }
+                }
 
                 ActiveMfaChallenges[challengeId] = new MfaChallengeSession
                 {
                     UserId = user.Id,
-                    UserEmail = user.UsernameOrEmail,
-                    Secret = secret,
+                    UserEmail = targetEmail,
+                    Secret = totpSecret,
+                    EmailOtp = emailOtp,
                     ExpiresAt = DateTime.UtcNow.AddMinutes(5),
                     FailedAttempts = 0
                 };
+
+                if (!string.IsNullOrWhiteSpace(targetEmail) && targetEmail.Contains('@'))
+                {
+                    await _emailSender.SendMfaCodeEmailAsync(targetEmail, emailOtp);
+                }
 
                 return Ok(new
                 {
                     success = true,
                     mfaRequired = true,
                     mfaChallengeId = challengeId,
-                    message = "Two-factor authentication required. Enter your 6-digit authenticator code."
+                    message = "Two-step verification required. A 6-digit verification code has been sent to your email."
                 });
             }
 
@@ -265,8 +290,12 @@ namespace FFM.Workforce.Api.Controllers
                 return BadRequest(new { success = false, message = "Maximum invalid attempts exceeded. Please initiate sign in again." });
             }
 
-            // Verify TOTP code
-            var valid = VerifyTotpCode(session.Secret, request.VerificationCode);
+            // Verify 6-digit Email OTP or TOTP code
+            var cleanCode = request.VerificationCode.Trim();
+            var emailOtpValid = !string.IsNullOrEmpty(session.EmailOtp) &&
+                string.Equals(session.EmailOtp, cleanCode, StringComparison.Ordinal);
+            var totpValid = !string.IsNullOrEmpty(session.Secret) && VerifyTotpCode(session.Secret, cleanCode);
+            var valid = emailOtpValid || totpValid;
             if (!valid)
             {
                 session.FailedAttempts++;
@@ -281,6 +310,36 @@ namespace FFM.Workforce.Api.Controllers
             if (user == null) return NotFound(new { success = false, message = "User not found." });
 
             return IssueJwtResponse(user);
+        }
+
+        /// <summary>
+        /// Generates and emails a fresh 6-digit verification code for an active 2FA challenge.
+        /// </summary>
+        [AllowAnonymous]
+        [HttpPost("mfa/resend")]
+        public async Task<IActionResult> ResendMfa([FromBody] MfaResendRequest request)
+        {
+            if (request == null || string.IsNullOrWhiteSpace(request.MfaChallengeId))
+            {
+                return BadRequest(new { success = false, message = "Challenge ID is required." });
+            }
+
+            if (!ActiveMfaChallenges.TryGetValue(request.MfaChallengeId, out var session))
+            {
+                return BadRequest(new { success = false, message = "MFA challenge not found or has expired. Please sign in again." });
+            }
+
+            var newOtp = RandomNumberGenerator.GetInt32(100000, 1000000).ToString("D6");
+            session.EmailOtp = newOtp;
+            session.ExpiresAt = DateTime.UtcNow.AddMinutes(5);
+            session.FailedAttempts = 0;
+
+            if (!string.IsNullOrWhiteSpace(session.UserEmail) && session.UserEmail.Contains('@'))
+            {
+                await _emailSender.SendMfaCodeEmailAsync(session.UserEmail, newOtp);
+            }
+
+            return Ok(new { success = true, message = "A new 6-digit verification code has been sent to your email." });
         }
 
         /// <summary>

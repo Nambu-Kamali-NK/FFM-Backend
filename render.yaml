@@ -12,3 +12,17 @@ services:
         value: Production
       - key: ConnectionStrings__Postgres
         sync: false
+      - key: Mfa__RequireForAllUsers
+        value: "true"
+      - key: Smtp__Host
+        sync: false
+      - key: Smtp__Port
+        value: "587"
+      - key: Smtp__Username
+        sync: false
+      - key: Smtp__Password
+        sync: false
+      - key: Smtp__SenderEmail
+        sync: false
+      - key: Smtp__SenderName
+        value: "Muscat Municipality FFM"

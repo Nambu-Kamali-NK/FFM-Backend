@@ -101,17 +101,52 @@ namespace FFM.Identity.Access.Api.Services
             await SendEmailAsync(email, "Your 2FA Verification Code: " + verificationCode, htmlBody, verificationCode);
         }
 
+        private static (string Host, int Port, bool EnableSsl) ResolveSmtpEndpoint(IConfiguration config, string? username)
+        {
+            var configuredHost = config["Smtp:Host"]?.Trim();
+            var provider = config["Smtp:Provider"]?.Trim().ToLowerInvariant();
+            var port = int.TryParse(config["Smtp:Port"], out var parsedPort) && parsedPort > 0 ? parsedPort : 587;
+            var enableSsl = !bool.TryParse(config["Smtp:EnableSsl"], out var parsedSsl) || parsedSsl;
+
+            if (!string.IsNullOrWhiteSpace(configuredHost))
+            {
+                return (configuredHost, port, enableSsl);
+            }
+
+            var domain = string.Empty;
+            if (!string.IsNullOrWhiteSpace(username) && username.Contains('@'))
+            {
+                domain = username.Split('@')[1].Trim().ToLowerInvariant();
+            }
+
+            if (provider == "gmail" || domain == "gmail.com" || domain == "googlemail.com")
+                return ("smtp.gmail.com", port, true);
+            if (provider == "outlook" || provider == "office365" || domain is "outlook.com" or "hotmail.com" or "live.com" or "office365.com")
+                return ("smtp.office365.com", port, true);
+            if (provider == "yahoo" || domain is "yahoo.com" or "ymail.com")
+                return ("smtp.mail.yahoo.com", port, true);
+            if (provider == "zoho" || domain == "zoho.com")
+                return ("smtp.zoho.com", port, true);
+            if (provider == "sendgrid")
+                return ("smtp.sendgrid.net", port, true);
+
+            return (string.Empty, port, enableSsl);
+        }
+
         private async Task SendEmailAsync(string recipient, string subject, string htmlBody, string codeOrToken)
         {
-            var host = _config["Smtp:Host"];
-            var portStr = _config["Smtp:Port"];
-            var username = _config["Smtp:Username"];
+            var username = _config["Smtp:Username"]?.Trim();
             var password = _config["Smtp:Password"];
-            var senderEmail = _config["Smtp:SenderEmail"] ?? "no-reply@muscat.gov.om";
-            var senderName = _config["Smtp:SenderName"] ?? "Muscat Municipality FFM";
+            var (host, port, enableSsl) = ResolveSmtpEndpoint(_config, username);
+            var configuredFrom = _config["Smtp:SenderEmail"]?.Trim();
+            var senderEmail = !string.IsNullOrWhiteSpace(configuredFrom)
+                ? configuredFrom
+                : (!string.IsNullOrWhiteSpace(username) && username.Contains('@') ? username : "no-reply@muscat.gov.om");
+            var senderName = _config["Smtp:SenderName"]?.Trim() ?? "Muscat Municipality FFM";
+            var timeoutMs = int.TryParse(_config["Smtp:TimeoutMs"], out var t) && t > 0 ? t : 15000;
 
             // If SMTP is configured with credentials, dispatch via real SMTP client
-            if (!string.IsNullOrWhiteSpace(host) && !string.IsNullOrWhiteSpace(username) && int.TryParse(portStr, out var port))
+            if (!string.IsNullOrWhiteSpace(host) && !string.IsNullOrWhiteSpace(username) && !string.IsNullOrWhiteSpace(password))
             {
                 try
                 {
@@ -122,12 +157,15 @@ namespace FFM.Identity.Access.Api.Services
                         Body = htmlBody,
                         IsBodyHtml = true
                     };
-                    message.To.Add(new MailAddress(recipient));
+                    message.To.Add(new MailAddress(recipient.Trim()));
 
                     using var client = new SmtpClient(host, port)
                     {
+                        DeliveryMethod = SmtpDeliveryMethod.Network,
+                        UseDefaultCredentials = false,
                         Credentials = new NetworkCredential(username, password),
-                        EnableSsl = true
+                        EnableSsl = enableSsl,
+                        Timeout = timeoutMs
                     };
 
                     await client.SendMailAsync(message);
@@ -141,8 +179,8 @@ namespace FFM.Identity.Access.Api.Services
                 {
                     _logger.LogWarning(
                         ex,
-                        "[SMTP DISPATCH FAILED] Could not deliver email to {Recipient} via {Host}. Falling back to internal logger.",
-                        recipient, host);
+                        "[SMTP DISPATCH FAILED] Could not deliver email to {Recipient} via {Host}:{Port}. Falling back to internal logger.",
+                        recipient, host, port);
                 }
             }
 
