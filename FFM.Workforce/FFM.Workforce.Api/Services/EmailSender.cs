@@ -9,7 +9,7 @@ namespace FFM.Workforce.Api.Services
 {
     public interface IEmailSender
     {
-        Task SendMfaCodeEmailAsync(string email, string verificationCode);
+        Task<(bool Delivered, string? Error)> SendMfaCodeEmailAsync(string email, string verificationCode);
         Task SendPasswordResetEmailAsync(string email, string resetToken);
         Task<(bool Delivered, string? Error)> SendEmailAsync(string recipient, string subject, string htmlBody, string? fallbackLogToken = null);
     }
@@ -25,7 +25,7 @@ namespace FFM.Workforce.Api.Services
             _config = config;
         }
 
-        public async Task SendMfaCodeEmailAsync(string email, string verificationCode)
+        public async Task<(bool Delivered, string? Error)> SendMfaCodeEmailAsync(string email, string verificationCode)
         {
             var htmlBody = $@"
 <!DOCTYPE html>
@@ -56,7 +56,7 @@ namespace FFM.Workforce.Api.Services
 </body>
 </html>";
 
-            await SendEmailAsync(email, $"Your 2FA Verification Code: {verificationCode}", htmlBody, verificationCode);
+            return await SendEmailAsync(email, $"Your 2FA Verification Code: {verificationCode}", htmlBody, verificationCode);
         }
 
         public async Task SendPasswordResetEmailAsync(string email, string resetToken)

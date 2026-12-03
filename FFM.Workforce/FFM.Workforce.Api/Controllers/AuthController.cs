@@ -189,9 +189,11 @@ namespace FFM.Workforce.Api.Controllers
                     FailedAttempts = 0
                 };
 
+                bool emailDelivered = false;
+                string? emailError = null;
                 if (!string.IsNullOrWhiteSpace(targetEmail) && targetEmail.Contains('@'))
                 {
-                    await _emailSender.SendMfaCodeEmailAsync(targetEmail, emailOtp);
+                    (emailDelivered, emailError) = await _emailSender.SendMfaCodeEmailAsync(targetEmail, emailOtp);
                 }
 
                 return Ok(new
@@ -199,7 +201,11 @@ namespace FFM.Workforce.Api.Controllers
                     success = true,
                     mfaRequired = true,
                     mfaChallengeId = challengeId,
-                    message = "Two-step verification required. A 6-digit verification code has been sent to your email."
+                    emailDelivered,
+                    emailError,
+                    message = emailDelivered
+                        ? "Two-step verification required. A 6-digit verification code has been sent to your email."
+                        : $"Two-step verification required, but email delivery failed: {emailError ?? "SMTP not configured"}"
                 });
             }
 
@@ -334,12 +340,22 @@ namespace FFM.Workforce.Api.Controllers
             session.ExpiresAt = DateTime.UtcNow.AddMinutes(5);
             session.FailedAttempts = 0;
 
+            bool emailDelivered = false;
+            string? emailError = null;
             if (!string.IsNullOrWhiteSpace(session.UserEmail) && session.UserEmail.Contains('@'))
             {
-                await _emailSender.SendMfaCodeEmailAsync(session.UserEmail, newOtp);
+                (emailDelivered, emailError) = await _emailSender.SendMfaCodeEmailAsync(session.UserEmail, newOtp);
             }
 
-            return Ok(new { success = true, message = "A new 6-digit verification code has been sent to your email." });
+            return Ok(new
+            {
+                success = emailDelivered,
+                emailDelivered,
+                emailError,
+                message = emailDelivered
+                    ? "A new 6-digit verification code has been sent to your email."
+                    : $"Failed to send verification email: {emailError ?? "SMTP not configured"}"
+            });
         }
 
         /// <summary>
