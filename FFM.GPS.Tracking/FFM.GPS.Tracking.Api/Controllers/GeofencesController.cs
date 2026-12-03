@@ -58,7 +58,7 @@ namespace FFM.GPS.Tracking.Api.Controllers
         /// Creates a new Circular or Polygon geofence (Admin/Manager only).
         /// </summary>
         [HttpPost]
-        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,MANAGER")]
+        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,EXECUTIVE,MANAGER,SUPERVISOR")]
         [ProducesResponseType(typeof(ApiResponse<GeofenceResponseDto>), StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -98,7 +98,7 @@ namespace FFM.GPS.Tracking.Api.Controllers
         /// Assigns an active geofence site to an employee (Admin/Manager only).
         /// </summary>
         [HttpPost("assign")]
-        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,MANAGER")]
+        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,EXECUTIVE,MANAGER,SUPERVISOR")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -201,7 +201,7 @@ namespace FFM.GPS.Tracking.Api.Controllers
         /// Acknowledges an active geofence breach alert (Admin/Manager/Supervisor only). Zero path parameters rule enforced.
         /// </summary>
         [HttpPut("breaches/acknowledge")]
-        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,MANAGER,SUPERVISOR")]
+        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,EXECUTIVE,MANAGER,SUPERVISOR")]
         [ProducesResponseType(typeof(ApiResponse<GeofenceBreachResponseDto>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]

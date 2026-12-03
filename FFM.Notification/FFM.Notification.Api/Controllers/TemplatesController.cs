@@ -28,7 +28,7 @@ public class TemplatesController : ControllerBase
     /// Strictly adheres to Zero Path Parameter standard.
     /// </summary>
     [HttpPost("create")]
-    [Authorize(Roles = "ADMIN,SYSTEM_ADMIN")]
+    [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,EXECUTIVE,MANAGER,SUPERVISOR")]
     [ProducesResponseType(typeof(ApiResponse<NotificationTemplateResponse>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
@@ -74,7 +74,7 @@ public class TemplatesController : ControllerBase
     /// Updates an existing notification template's title, body, description, or active status.
     /// </summary>
     [HttpPost("update")]
-    [Authorize(Roles = "ADMIN,SYSTEM_ADMIN")]
+    [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,EXECUTIVE,MANAGER,SUPERVISOR")]
     [ProducesResponseType(typeof(ApiResponse<NotificationTemplateResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
@@ -123,7 +123,7 @@ public class TemplatesController : ControllerBase
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>HTTP 200 OK with the list of matching templates.</returns>
     [HttpGet]
-    [Authorize(Roles = "ADMIN,SYSTEM_ADMIN,MANAGER")]
+    [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,EXECUTIVE,MANAGER,SUPERVISOR")]
     [ProducesResponseType(typeof(ApiResponse<List<NotificationTemplateResponse>>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]

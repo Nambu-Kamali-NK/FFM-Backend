@@ -20,6 +20,7 @@ namespace FFM.Workforce.Application.Commands
         public string? Mobile { get; set; }
         public int RoleId { get; set; }
         public int? ManagerId { get; set; }
+        public string? Password { get; set; }
 
         /// <summary>
         /// Resolved strictly from the authenticated JWT claims.

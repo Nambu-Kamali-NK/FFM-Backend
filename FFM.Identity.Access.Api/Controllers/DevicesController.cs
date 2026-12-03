@@ -79,7 +79,7 @@ namespace FFM.Identity.Access.Api.Controllers
         /// Approves and activates a pending device registration (Manager / Admin privilege).
         /// </summary>
         [HttpPost("approve")]
-        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,MANAGER")]
+        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,EXECUTIVE,MANAGER,SUPERVISOR")]
         public async Task<IActionResult> ApproveDevice([FromBody] ApproveDeviceRequest request)
         {
             var userId = GetCurrentUserId();
@@ -98,7 +98,7 @@ namespace FFM.Identity.Access.Api.Controllers
         /// Lists all device bindings across the organization (Manager / Admin privilege).
         /// </summary>
         [HttpGet("all")]
-        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,MANAGER")]
+        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,EXECUTIVE,MANAGER,SUPERVISOR")]
         public async Task<ActionResult<List<DeviceDto>>> GetAllDevices()
         {
             var devices = await _deviceService.GetAllDevicesAsync();

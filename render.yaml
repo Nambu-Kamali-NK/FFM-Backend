@@ -1,0 +1,14 @@
+# Render Blueprint for FFM Backend (Muscat Municipality / Unified Workforce, Auth, Geofencing & Tracking API)
+services:
+  - type: web
+    name: ffm-backend
+    runtime: docker
+    dockerfilePath: ./Dockerfile.workforce
+    dockerContext: .
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: ConnectionStrings__Postgres
+        sync: false

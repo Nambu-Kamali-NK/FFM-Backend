@@ -12,5 +12,6 @@ namespace FFM.Workforce.Application.DTOs
         public string? Mobile { get; set; }
         public int RoleId { get; set; }
         public int? ManagerId { get; set; }
+        public string? Password { get; set; }
     }
 }

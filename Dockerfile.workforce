@@ -27,6 +27,5 @@ WORKDIR /app
 COPY --from=build /app/publish .
 
 EXPOSE 80
-ENV ASPNETCORE_URLS=http://+:80
 
-ENTRYPOINT ["dotnet", "FFM.Workforce.Api.dll"]
+ENTRYPOINT ["sh", "-c", "ASPNETCORE_URLS=http://+:${PORT:-80} exec dotnet FFM.Workforce.Api.dll"]

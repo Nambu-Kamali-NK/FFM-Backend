@@ -40,6 +40,7 @@ public class WorkforceDbContext : DbContext
     public DbSet<VisitEntity> Visits => Set<VisitEntity>();
     public DbSet<VisitEvidenceEntity> VisitEvidences => Set<VisitEvidenceEntity>();
     public DbSet<EvidenceTypeEntity> EvidenceTypes => Set<EvidenceTypeEntity>();
+    public DbSet<LocationBreadcrumb> LocationBreadcrumbs => Set<LocationBreadcrumb>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -411,6 +412,28 @@ public class WorkforceDbContext : DbContext
             entity.ToTable("UserDevices");
             entity.HasKey(d => d.Id);
             entity.Property(d => d.DeviceUuid).IsRequired();
+        });
+
+        // ── LocationBreadcrumbs ─────────────────────────────────────────────
+        modelBuilder.Entity<LocationBreadcrumb>(entity =>
+        {
+            entity.ToTable("LocationBreadcrumbs");
+            entity.HasKey(b => b.Id);
+            entity.Property(b => b.Id).ValueGeneratedOnAdd();
+            entity.Property(b => b.UserId).IsRequired();
+            entity.Property(b => b.Latitude).HasPrecision(10, 7).IsRequired();
+            entity.Property(b => b.Longitude).HasPrecision(10, 7).IsRequired();
+            entity.Property(b => b.AccuracyMeters).HasPrecision(6, 2).HasDefaultValue(10.0m);
+            entity.Property(b => b.SpeedKmh).HasPrecision(6, 2);
+            entity.Property(b => b.HeadingDegrees).HasPrecision(5, 2);
+            entity.Property(b => b.AltitudeMeters).HasPrecision(7, 2);
+            entity.Property(b => b.BatteryPercentage).IsRequired(false);
+            entity.Property(b => b.ActivityType).HasMaxLength(50).HasDefaultValue("FIELD_TRANSIT");
+            entity.Property(b => b.RecordedAt).IsRequired();
+            entity.Property(b => b.CreatedAt).IsRequired();
+
+            entity.HasIndex(b => new { b.UserId, b.RecordedAt })
+                .HasDatabaseName("IX_LocationBreadcrumbs_UserId_RecordedAt");
         });
     }
 }

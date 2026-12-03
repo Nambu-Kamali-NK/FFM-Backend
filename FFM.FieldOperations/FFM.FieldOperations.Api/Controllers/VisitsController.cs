@@ -47,7 +47,7 @@ namespace FFM.FieldOperations.Api.Controllers
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>HTTP 201 Created on new check-in or HTTP 200 OK on idempotent retry.</returns>
         [HttpPost("site-check-in")]
-        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,MANAGER,SUPERVISOR,EMPLOYEE")]
+        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,EXECUTIVE,MANAGER,SUPERVISOR,EMPLOYEE")]
         [ProducesResponseType(typeof(ApiResponse<VisitCheckInResultDto>), StatusCodes.Status201Created)]
         [ProducesResponseType(typeof(ApiResponse<VisitCheckInResultDto>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -128,7 +128,7 @@ namespace FFM.FieldOperations.Api.Controllers
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>HTTP 200 OK with the completed visit and task summary.</returns>
         [HttpPost("site-check-out")]
-        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,MANAGER,SUPERVISOR,EMPLOYEE")]
+        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,EXECUTIVE,MANAGER,SUPERVISOR,EMPLOYEE")]
         [ProducesResponseType(typeof(ApiResponse<VisitCheckOutResultDto>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -205,7 +205,7 @@ namespace FFM.FieldOperations.Api.Controllers
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>HTTP 201 Created with the recorded evidence record.</returns>
         [HttpPost("evidence")]
-        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,MANAGER,SUPERVISOR,EMPLOYEE")]
+        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,EXECUTIVE,MANAGER,SUPERVISOR,EMPLOYEE")]
         [ProducesResponseType(typeof(ApiResponse<VisitEvidenceDto>), StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -275,7 +275,7 @@ namespace FFM.FieldOperations.Api.Controllers
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>HTTP 200 OK with the dynamic evidence schema.</returns>
         [HttpGet("evidence-schema")]
-        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,MANAGER,SUPERVISOR,EMPLOYEE")]
+        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,EXECUTIVE,MANAGER,SUPERVISOR,EMPLOYEE")]
         [ProducesResponseType(typeof(ApiResponse<TaskEvidenceSchemaDto>), StatusCodes.Status200OK)]
         public async Task<IActionResult> GetEvidenceSchema(
             [FromQuery] string? taskType,
@@ -297,7 +297,7 @@ namespace FFM.FieldOperations.Api.Controllers
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>HTTP 200 OK with the list of visit evidences.</returns>
         [HttpGet("evidence")]
-        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,MANAGER,SUPERVISOR,EMPLOYEE")]
+        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,EXECUTIVE,MANAGER,SUPERVISOR,EMPLOYEE")]
         [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<VisitEvidenceDto>>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -345,7 +345,7 @@ namespace FFM.FieldOperations.Api.Controllers
         /// </summary>
         [HttpPost("upload-url")]
         [HttpPost("pre-signed-upload-urls")]
-        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,MANAGER,SUPERVISOR,EMPLOYEE")]
+        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,EXECUTIVE,MANAGER,SUPERVISOR,EMPLOYEE")]
         [ProducesResponseType(typeof(ApiResponse<GenerateUploadUrlsResponse>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public IActionResult GenerateUploadUrls([FromBody] GenerateUploadUrlsRequest request)
@@ -389,7 +389,7 @@ namespace FFM.FieldOperations.Api.Controllers
         /// Submits digital customer signature with customer name, rating, and remarks for audit sign-off.
         /// </summary>
         [HttpPost("signature")]
-        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,MANAGER,SUPERVISOR,EMPLOYEE")]
+        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,EXECUTIVE,MANAGER,SUPERVISOR,EMPLOYEE")]
         [ProducesResponseType(typeof(ApiResponse<VisitEvidenceDto>), StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> SubmitCustomerSignature(
@@ -456,7 +456,7 @@ namespace FFM.FieldOperations.Api.Controllers
         /// Atomically completes an on-site visit and closes the field task with required completion evidence and digital customer signature.
         /// </summary>
         [HttpPost("complete-task")]
-        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,MANAGER,SUPERVISOR,EMPLOYEE")]
+        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,EXECUTIVE,MANAGER,SUPERVISOR,EMPLOYEE")]
         [ProducesResponseType(typeof(ApiResponse<VisitCheckOutResultDto>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> CompleteTaskWithEvidence(

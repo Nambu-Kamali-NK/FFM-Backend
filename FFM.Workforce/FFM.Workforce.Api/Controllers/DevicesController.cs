@@ -146,7 +146,7 @@ namespace FFM.Workforce.Api.Controllers
         /// Approves and activates a pending device registration (Manager / Admin privilege).
         /// </summary>
         [HttpPost("approve")]
-        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,MANAGER")]
+        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,EXECUTIVE,MANAGER,SUPERVISOR")]
         public async Task<IActionResult> ApproveDevice([FromBody] ApproveDeviceRequest request)
         {
             var device = await _dbContext.UserDevices.FindAsync(request.DeviceId);
@@ -177,7 +177,7 @@ namespace FFM.Workforce.Api.Controllers
         /// Lists all device bindings across the organization (Manager / Admin privilege).
         /// </summary>
         [HttpGet("all")]
-        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,MANAGER")]
+        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,EXECUTIVE,MANAGER,SUPERVISOR")]
         public async Task<IActionResult> GetAllDevices()
         {
             var devices = await _dbContext.UserDevices

@@ -151,7 +151,7 @@ public class GpsTrackingAndGeofenceTests
     }
 
     [Fact]
-    public void RecordBreadcrumb_WithValidPing_ReturnsCreatedStatus()
+    public async Task RecordBreadcrumb_WithValidPing_ReturnsCreatedStatus()
     {
         using var context = CreateInMemoryDbContext();
         var controller = new TrackingController(context);
@@ -166,7 +166,7 @@ public class GpsTrackingAndGeofenceTests
             ActivityType = "IN_VEHICLE"
         };
 
-        var result = controller.RecordBreadcrumb(request);
+        var result = await controller.RecordBreadcrumb(request, CancellationToken.None);
 
         var createdResult = Assert.IsType<ObjectResult>(result);
         Assert.Equal(201, createdResult.StatusCode);
@@ -187,12 +187,12 @@ public class GpsTrackingAndGeofenceTests
     }
 
     [Fact]
-    public void GetTravelHistory_ReturnsRouteWaypointsAndDistance()
+    public async Task GetTravelHistory_ReturnsRouteWaypointsAndDistance()
     {
         using var context = CreateInMemoryDbContext();
         var controller = new TrackingController(context);
 
-        var result = controller.GetTravelHistory(employeeId: 10, date: "2026-11-25");
+        var result = await controller.GetTravelHistory(employeeId: 10, date: "2026-11-25", cancellationToken: CancellationToken.None);
 
         var okResult = Assert.IsType<OkObjectResult>(result);
         var root = ToJson(okResult.Value);

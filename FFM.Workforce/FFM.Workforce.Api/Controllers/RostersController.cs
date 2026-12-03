@@ -32,7 +32,7 @@ public class RostersController : ControllerBase
     /// Strictly adheres to Zero Path Parameters standard and RBAC role restrictions.
     /// </summary>
     [HttpGet]
-    [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,MANAGER,SUPERVISOR,EMPLOYEE")]
+    [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,EXECUTIVE,MANAGER,SUPERVISOR,EMPLOYEE")]
     [ProducesResponseType(typeof(ApiResponse<List<RosterAssignmentDto>>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetRosters(
         [FromQuery] DateTime? from,
@@ -63,7 +63,7 @@ public class RostersController : ControllerBase
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>HTTP 200 OK with the created roster assignment details.</returns>
     [HttpPost("assign")]
-    [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,MANAGER,SUPERVISOR")]
+    [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,EXECUTIVE,MANAGER,SUPERVISOR")]
     [ProducesResponseType(typeof(ApiResponse<RosterAssignmentDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
@@ -96,7 +96,7 @@ public class RostersController : ControllerBase
     /// Strictly adheres to Zero Path Parameters standard.
     /// </summary>
     [HttpPost("delete")]
-    [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,MANAGER,SUPERVISOR")]
+    [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,EXECUTIVE,MANAGER,SUPERVISOR")]
     public async Task<IActionResult> DeleteRoster(
         [FromBody] DeleteRosterRequest request,
         [FromServices] FFM.Workforce.Infrastructure.WorkforceDbContext dbContext,

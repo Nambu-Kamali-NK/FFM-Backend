@@ -239,6 +239,11 @@ namespace FFM.Workforce.Application.Handlers
                     {
                         identityUser.Role = identityRoleEnum;
                     }
+
+                    if (!string.IsNullOrWhiteSpace(request.Password))
+                    {
+                        identityUser.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password.Trim());
+                    }
                 }
 
                 // ── 8. Secure Audit Logging (No secrets/PII leaked) ─────────────────

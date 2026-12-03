@@ -123,6 +123,7 @@ namespace FFM.Workforce.Api.Controllers
                 Mobile = request.Mobile,
                 RoleId = request.RoleId,
                 ManagerId = request.ManagerId,
+                Password = request.Password,
                 ActorUserId = _currentUserService.GetUserId()
             };
 

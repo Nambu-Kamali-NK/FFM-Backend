@@ -39,7 +39,7 @@ namespace FFM.FieldOperations.Api.Controllers
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>HTTP 200 OK with the full screen SDUI layout tree.</returns>
         [HttpGet("screen-layout")]
-        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,MANAGER,SUPERVISOR,EMPLOYEE")]
+        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,EXECUTIVE,MANAGER,SUPERVISOR,EMPLOYEE")]
         [ProducesResponseType(typeof(ApiResponse<ScreenLayoutDto>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> GetTaskScreenLayout(
@@ -68,7 +68,7 @@ namespace FFM.FieldOperations.Api.Controllers
         /// <returns>HTTP 200 OK with the dynamic form blueprint.</returns>
         [HttpGet("form-schema")]
         [ResponseCache(Duration = 300, Location = ResponseCacheLocation.Any)]
-        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,MANAGER,SUPERVISOR,EMPLOYEE")]
+        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,EXECUTIVE,MANAGER,SUPERVISOR,EMPLOYEE")]
         [ProducesResponseType(typeof(ApiResponse<TaskFormSchemaDto>), StatusCodes.Status200OK)]
         public async Task<IActionResult> GetTaskFormSchema(
             [FromQuery] string? taskType,
@@ -87,7 +87,7 @@ namespace FFM.FieldOperations.Api.Controllers
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>HTTP 200 OK with the allowed action buttons and metadata.</returns>
         [HttpGet("actions")]
-        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,MANAGER,SUPERVISOR,EMPLOYEE")]
+        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,EXECUTIVE,MANAGER,SUPERVISOR,EMPLOYEE")]
         [ProducesResponseType(typeof(ApiResponse<TaskActionsDto>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -120,7 +120,7 @@ namespace FFM.FieldOperations.Api.Controllers
         /// <returns>HTTP 200 OK with the cancellation schema.</returns>
         [HttpGet("cancellation-schema")]
         [ResponseCache(Duration = 300, Location = ResponseCacheLocation.Any)]
-        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,MANAGER,SUPERVISOR,EMPLOYEE")]
+        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,EXECUTIVE,MANAGER,SUPERVISOR,EMPLOYEE")]
         [ProducesResponseType(typeof(ApiResponse<TaskCancellationSchemaDto>), StatusCodes.Status200OK)]
         public async Task<IActionResult> GetCancellationSchema(CancellationToken cancellationToken)
         {
@@ -137,7 +137,7 @@ namespace FFM.FieldOperations.Api.Controllers
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>HTTP 201 Created with the created task details.</returns>
         [HttpPost]
-        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,MANAGER,SUPERVISOR")]
+        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,EXECUTIVE,MANAGER,SUPERVISOR")]
         [ProducesResponseType(typeof(ApiResponse<TaskDto>), StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -196,7 +196,7 @@ namespace FFM.FieldOperations.Api.Controllers
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>HTTP 200 OK with updated task details.</returns>
         [HttpPost("reassign")]
-        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,MANAGER,SUPERVISOR")]
+        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,EXECUTIVE,MANAGER,SUPERVISOR")]
         [ProducesResponseType(typeof(ApiResponse<TaskDto>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -248,7 +248,7 @@ namespace FFM.FieldOperations.Api.Controllers
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>HTTP 200 OK with cancelled task details.</returns>
         [HttpPost("cancel")]
-        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,MANAGER,SUPERVISOR")]
+        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,EXECUTIVE,MANAGER,SUPERVISOR")]
         [ProducesResponseType(typeof(ApiResponse<TaskDto>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -300,7 +300,7 @@ namespace FFM.FieldOperations.Api.Controllers
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>HTTP 200 OK with the updated task details.</returns>
         [HttpPost("status")]
-        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,MANAGER,SUPERVISOR,EMPLOYEE")]
+        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,EXECUTIVE,MANAGER,SUPERVISOR,EMPLOYEE")]
         [ProducesResponseType(typeof(ApiResponse<TaskDto>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -387,7 +387,7 @@ namespace FFM.FieldOperations.Api.Controllers
         /// Completes a field task with mandatory completion evidence and customer signature sign-off.
         /// </summary>
         [HttpPost("complete")]
-        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,MANAGER,SUPERVISOR,EMPLOYEE")]
+        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,EXECUTIVE,MANAGER,SUPERVISOR,EMPLOYEE")]
         [ProducesResponseType(typeof(ApiResponse<VisitCheckOutResultDto>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> CompleteTask(

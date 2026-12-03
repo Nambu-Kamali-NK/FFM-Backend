@@ -158,7 +158,7 @@ namespace FFM.Workforce.Api.Controllers
         /// Manually corrects or regularizes check-in/check-out timestamps for an attendance record (Manager/Admin only).
         /// </summary>
         [HttpPut("update-attendance")]
-        [Authorize(Roles = "MANAGER,ADMIN,SYSTEM_ADMIN")]
+        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,EXECUTIVE,MANAGER,SUPERVISOR")]
         [ProducesResponseType(typeof(ApiResponse<CorrectAttendanceResponseDto>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status403Forbidden)]
@@ -188,7 +188,7 @@ namespace FFM.Workforce.Api.Controllers
         /// Retrieves paginated team attendance monitoring records for managers and administrators.
         /// </summary>
         [HttpGet("team")]
-        [Authorize(Roles = "MANAGER,ADMIN,SYSTEM_ADMIN")]
+        [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,EXECUTIVE,MANAGER,SUPERVISOR")]
         [ProducesResponseType(typeof(ApiResponse<PagedResult<TeamAttendanceDto>>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
