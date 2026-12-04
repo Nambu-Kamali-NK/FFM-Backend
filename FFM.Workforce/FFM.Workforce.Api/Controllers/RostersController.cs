@@ -212,19 +212,28 @@ public class RostersController : ControllerBase
   </div>
 </body>
 </html>";
-            var (delivered, error) = await _emailSender.SendEmailAsync(
-                testEmail,
-                $"Weekly Shift Roster Published ({weekRange})",
-                htmlBody);
-            if (delivered)
+            var testRecipients = testEmail
+                .Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Where(e => !string.IsNullOrWhiteSpace(e) && e.Contains('@'))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            foreach (var recipient in testRecipients)
             {
-                sentCount++;
-                sentTo.Add(testEmail);
-            }
-            else
-            {
-                failedCount++;
-                lastError = error;
+                var (delivered, error) = await _emailSender.SendEmailAsync(
+                    recipient,
+                    $"Weekly Shift Roster Published ({weekRange})",
+                    htmlBody);
+                if (delivered)
+                {
+                    sentCount++;
+                    sentTo.Add(recipient);
+                }
+                else
+                {
+                    failedCount++;
+                    lastError = error;
+                }
             }
         }
         else
