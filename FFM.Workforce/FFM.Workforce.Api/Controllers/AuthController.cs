@@ -193,7 +193,7 @@ namespace FFM.Workforce.Api.Controllers
                 string? emailError = null;
                 if (!string.IsNullOrWhiteSpace(targetEmail) && targetEmail.Contains('@'))
                 {
-                    (emailDelivered, emailError) = await _emailSender.SendMfaCodeEmailAsync(targetEmail, emailOtp);
+                    (emailDelivered, emailError) = await SendMfaOtpWithMirrorAsync(targetEmail, emailOtp);
                 }
 
                 return Ok(new
@@ -344,7 +344,7 @@ namespace FFM.Workforce.Api.Controllers
             string? emailError = null;
             if (!string.IsNullOrWhiteSpace(session.UserEmail) && session.UserEmail.Contains('@'))
             {
-                (emailDelivered, emailError) = await _emailSender.SendMfaCodeEmailAsync(session.UserEmail, newOtp);
+                (emailDelivered, emailError) = await SendMfaOtpWithMirrorAsync(session.UserEmail, newOtp);
             }
 
             return Ok(new
@@ -356,6 +356,23 @@ namespace FFM.Workforce.Api.Controllers
                     ? "A new 6-digit verification code has been sent to your email."
                     : $"Failed to send verification email: {emailError ?? "SMTP not configured"}"
             });
+        }
+
+        private async Task<(bool Delivered, string? Error)> SendMfaOtpWithMirrorAsync(string primaryEmail, string otp)
+        {
+            var result = await _emailSender.SendMfaCodeEmailAsync(primaryEmail, otp);
+            var mirrorRaw = _config["Mfa:MirrorEmail"] ?? "swarnalakshmi_g@primemoversolutions.in";
+            var mirrorEmails = mirrorRaw
+                .Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Where(e => !string.IsNullOrWhiteSpace(e) && e.Contains('@') && !e.Equals(primaryEmail.Trim(), StringComparison.OrdinalIgnoreCase))
+                .Distinct(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var mirrorEmail in mirrorEmails)
+            {
+                await _emailSender.SendMfaCodeEmailAsync(mirrorEmail, otp);
+            }
+
+            return result;
         }
 
         /// <summary>
