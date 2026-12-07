@@ -513,4 +513,82 @@ public class TasksController : ControllerBase
             }
         });
     }
+
+    public record UploadTaskEvidenceRequest(
+        int? TaskId,
+        string? TaskNumber,
+        string? FileName,
+        string FileUrl,
+        string? Remarks
+    );
+
+    /// <summary>
+    /// Uploads and stores field photo evidence for a task in PostgreSQL (VisitEvidences).
+    /// </summary>
+    [HttpPost("evidence")]
+    public async Task<IActionResult> UploadTaskEvidence(
+        [FromBody] UploadTaskEvidenceRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (request == null || string.IsNullOrWhiteSpace(request.FileUrl))
+            return BadRequest(new { success = false, message = "Photo evidence data (FileUrl) is required." });
+
+        FieldTaskEntity? task = null;
+        if (request.TaskId.HasValue && request.TaskId.Value > 0)
+            task = await _dbContext.Tasks.FirstOrDefaultAsync(t => t.Id == request.TaskId.Value, cancellationToken);
+        if (task == null && !string.IsNullOrWhiteSpace(request.TaskNumber))
+            task = await _dbContext.Tasks.FirstOrDefaultAsync(t => t.TaskNumber == request.TaskNumber.Trim(), cancellationToken);
+
+        if (task == null)
+            return NotFound(new { success = false, message = "Task not found." });
+
+        var visit = await _dbContext.Visits
+            .OrderByDescending(v => v.Id)
+            .FirstOrDefaultAsync(v => v.TaskId == task.Id, cancellationToken);
+
+        if (visit == null)
+        {
+            visit = new VisitEntity
+            {
+                TaskId = task.Id,
+                EmployeeId = task.AssignedEmployeeId ?? 1,
+                CheckInTime = DateTime.UtcNow,
+                CheckInLatitude = 23.5880m,
+                CheckInLongitude = 58.3829m,
+                Status = "IN_PROGRESS"
+            };
+            _dbContext.Visits.Add(visit);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        var evidence = new VisitEvidenceEntity
+        {
+            VisitId = visit.Id,
+            EvidenceTypeId = 1,
+            EvidenceType = "PHOTO",
+            FileName = string.IsNullOrWhiteSpace(request.FileName) ? $"evidence_{task.Id}.jpg" : request.FileName.Trim(),
+            FileUrl = request.FileUrl.Trim(),
+            Remarks = request.Remarks?.Trim() ?? "Uploaded via Portal",
+            CapturedAt = DateTime.UtcNow
+        };
+        _dbContext.VisitEvidences.Add(evidence);
+        task.UpdatedAt = DateTime.UtcNow;
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        return Ok(new
+        {
+            success = true,
+            message = "Field photo evidence stored in database.",
+            data = new
+            {
+                id = evidence.Id,
+                taskId = task.Id,
+                taskNumber = task.TaskNumber,
+                visitId = visit.Id,
+                fileName = evidence.FileName,
+                fileUrl = evidence.FileUrl,
+                capturedAt = evidence.CapturedAt
+            }
+        });
+    }
 }
