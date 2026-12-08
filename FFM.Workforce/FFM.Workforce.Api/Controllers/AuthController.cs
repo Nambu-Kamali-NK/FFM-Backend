@@ -161,9 +161,10 @@ namespace FFM.Workforce.Api.Controllers
                 }
             }
 
-            // Enforce Two-Step Verification (2FA) for all users (or when explicitly enabled on account)
-            var requireMfaForAll = _config.GetValue("Mfa:RequireForAllUsers", true);
-            if (user.MfaEnabled || requireMfaForAll)
+            // Two-Step Verification (2FA) temporarily disabled — set Mfa:Enabled=true in config to re-enable
+            var mfaEnabled = _config.GetValue("Mfa:Enabled", false);
+            var requireMfaForAll = _config.GetValue("Mfa:RequireForAllUsers", false);
+            if (mfaEnabled && (user.MfaEnabled || requireMfaForAll))
             {
                 var challengeId = Guid.NewGuid().ToString("N");
                 var totpSecret = UserTotpSecrets.TryGetValue(user.Id, out var s) ? s : string.Empty;
