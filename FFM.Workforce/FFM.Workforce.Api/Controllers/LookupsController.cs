@@ -43,9 +43,13 @@ public class LookupsController : ControllerBase
 
         var taskPriorities = new List<string> { "High", "Medium", "Low" };
         var taskStatuses = new List<string> { "Pending", "In Progress", "On Site", "Completed", "Delayed" };
+        var defaultStatuses = new List<string>
+        {
+            "Present", "Absent", "Late", "On Break", "Completed", "Corrected", "Incomplete", "On Field"
+        };
         var attStatusNames = attendanceStatuses.Count > 0
-            ? attendanceStatuses.Select(s => s.Code).Distinct().ToList()
-            : new List<string> { "Present", "Absent", "Late", "Leave" };
+            ? attendanceStatuses.Select(s => s.Code).Concat(defaultStatuses).Distinct(StringComparer.OrdinalIgnoreCase).ToList()
+            : defaultStatuses;
 
         return Ok(ApiResponse<object>.Ok(new
         {
