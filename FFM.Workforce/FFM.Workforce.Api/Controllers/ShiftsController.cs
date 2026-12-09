@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using FFM.Workforce.Application.DTOs;
@@ -38,6 +39,22 @@ public class ShiftsController : ControllerBase
     {
         query ??= new GetAllShiftsQuery();
         var shifts = await _mediator.Send(query, cancellationToken);
-        return Ok(ApiResponse<List<ShiftDto>>.Ok(shifts, "Shifts retrieved successfully."));
+        var result = shifts.Select(s => new
+        {
+            s.Id,
+            s.ShiftCode,
+            s.Name,
+            s.Description,
+            s.StartTime,
+            s.EndTime,
+            s.DurationHours,
+            s.GracePeriodMinutes,
+            s.IsNightShift,
+            s.IsRestDay,
+            ShiftType = s.IsRestDay ? "Rest" : s.IsNightShift ? "Continuous" : "Fixed",
+            s.ColorCode,
+            s.IsActive
+        }).ToList();
+        return Ok(ApiResponse<object>.Ok(result, "Shifts retrieved successfully."));
     }
 }
