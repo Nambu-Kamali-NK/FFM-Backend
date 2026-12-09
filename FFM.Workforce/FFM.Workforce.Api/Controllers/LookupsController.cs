@@ -28,6 +28,7 @@ public class LookupsController : ControllerBase
     {
         var orgUnits = await _dbContext.OrgUnits
             .AsNoTracking()
+            .Where(o => o.Type == "DIRECTORATE" || o.Name != "Default Organization")
             .Select(o => new { o.Id, o.Name })
             .ToListAsync(cancellationToken);
 
