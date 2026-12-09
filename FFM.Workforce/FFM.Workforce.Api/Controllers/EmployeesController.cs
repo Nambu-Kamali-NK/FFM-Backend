@@ -250,7 +250,7 @@ namespace FFM.Workforce.Api.Controllers
                     StatusCodes.Status409Conflict,
                     ApiResponse<object>.Fail(
                         "USER_LOGGED_IN",
-                        $"Cannot delete {existingEmp.Name} because they are currently logged in. Please wait until they log out.",
+                        $"Unable to delete {existingEmp.Name} because they are currently signed in. Please try again after they sign out.",
                         "Active session"));
             }
 
