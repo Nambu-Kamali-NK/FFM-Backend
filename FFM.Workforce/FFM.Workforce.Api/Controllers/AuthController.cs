@@ -359,6 +359,25 @@ namespace FFM.Workforce.Api.Controllers
             });
         }
 
+        private static readonly ConcurrentDictionary<int, DateTime> ActiveUserSessions = new();
+
+        public static bool IsUserLoggedIn(int userId)
+        {
+            return userId > 0 && ActiveUserSessions.TryGetValue(userId, out var expiresAt) && expiresAt > DateTime.UtcNow;
+        }
+
+        [Authorize]
+        [HttpPost("logout")]
+        public IActionResult Logout()
+        {
+            var userId = GetCurrentUserId();
+            if (userId > 0)
+            {
+                ActiveUserSessions.TryRemove(userId, out _);
+            }
+            return Ok(new { success = true, message = "Logged out successfully." });
+        }
+
         private async Task<(bool Delivered, string? Error)> SendMfaOtpWithMirrorAsync(string primaryEmail, string otp)
         {
             var result = await _emailSender.SendMfaCodeEmailAsync(primaryEmail, otp);
@@ -539,6 +558,7 @@ namespace FFM.Workforce.Api.Controllers
                 signingCredentials: creds);
 
             var tokenString = new JwtSecurityTokenHandler().WriteToken(token);
+            ActiveUserSessions[user.Id] = DateTime.UtcNow.AddDays(7);
 
             return Ok(new
             {

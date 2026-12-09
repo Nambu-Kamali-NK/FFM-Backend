@@ -243,6 +243,17 @@ namespace FFM.Workforce.Api.Controllers
                 return StatusCode(StatusCodes.Status500InternalServerError, ApiResponse<object>.Fail("INTERNAL_ERROR", "Employee repository unavailable.", "Server error"));
             }
 
+            var existingEmp = await repo.GetByIdAsync(request.Id);
+            if (existingEmp != null && AuthController.IsUserLoggedIn(existingEmp.UserId))
+            {
+                return StatusCode(
+                    StatusCodes.Status409Conflict,
+                    ApiResponse<object>.Fail(
+                        "USER_LOGGED_IN",
+                        $"Cannot delete {existingEmp.Name} because they are currently logged in. Please wait until they log out.",
+                        "Active session"));
+            }
+
             var deleted = await repo.DeleteByIdAsync(request.Id);
             if (!deleted)
             {
