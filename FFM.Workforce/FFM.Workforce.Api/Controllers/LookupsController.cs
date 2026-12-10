@@ -51,12 +51,17 @@ public class LookupsController : ControllerBase
             ? attendanceStatuses.Select(s => s.Code).Concat(defaultStatuses).Distinct(StringComparer.OrdinalIgnoreCase).ToList()
             : defaultStatuses;
 
+        var shiftGracePeriods = new List<string> { "0 min", "10 min", "15 min", "30 min" };
+        var shiftTypes = new List<string> { "Fixed", "Continuous", "Flexible", "Split" };
+
         return Ok(ApiResponse<object>.Ok(new
         {
             directorates,
             taskPriorities,
             taskStatuses,
             attendanceStatuses = attStatusNames,
+            shiftGracePeriods,
+            shiftTypes,
             orgUnits,
             attendanceStatusLookups = attendanceStatuses
         }, "Dropdown lookups retrieved successfully."));
