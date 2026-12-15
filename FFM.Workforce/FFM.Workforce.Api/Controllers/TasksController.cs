@@ -36,6 +36,10 @@ public class TasksController : ControllerBase
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 100);
 
+        if (page < 1) page = 1;
+        if (pageSize < 1) pageSize = 10; // prevents from if someone requesting pagesize = 0 or -4 (negative numbers)
+        if (pageSize > 100) pageSize = 100; // prevents someone requesting ?pageSize=999999
+
         var query = _dbContext.Tasks.AsNoTracking().AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(status) && status.ToUpperInvariant() != "ALL")

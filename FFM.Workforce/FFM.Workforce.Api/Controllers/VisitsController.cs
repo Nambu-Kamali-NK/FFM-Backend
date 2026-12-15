@@ -177,8 +177,10 @@ public class VisitsController : ControllerBase
     }
 
     [HttpGet("evidence")]
-    public async Task<IActionResult> GetEvidences([FromQuery] int? visitId, [FromQuery] int? taskId, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetEvidences([FromQuery] int? visitId, [FromQuery] int? taskId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken cancellationToken = default)
     {
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 100);
         var query = _dbContext.VisitEvidences.AsNoTracking().AsQueryable();
 
         if (visitId.HasValue && visitId.Value > 0)
@@ -191,13 +193,19 @@ public class VisitsController : ControllerBase
             query = query.Where(e => vIds.Contains(e.VisitId));
         }
 
-        var items = await query.OrderByDescending(e => e.CapturedAt).ToListAsync(cancellationToken);
+        var totalCount = await query.CountAsync(cancellationToken);
+        var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+        var items = await query
+            .OrderByDescending(e => e.CapturedAt)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
 
         return Ok(new
         {
             success = true,
             message = "Visit evidences retrieved successfully.",
-            data = items
+            data = new { items, totalCount, page, pageSize, totalPages }
         });
     }
 

@@ -43,7 +43,9 @@ public class RostersController : ControllerBase
         [FromQuery] DateTime? to,
         [FromQuery] int? employeeId,
         [FromQuery] string? zone,
-        CancellationToken cancellationToken)
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 100,
+        CancellationToken cancellationToken = default)
     {
         var query = new GetRostersQuery
         {
@@ -56,7 +58,20 @@ public class RostersController : ControllerBase
         };
 
         var result = await _mediator.Send(query, cancellationToken);
-        return Ok(ApiResponse<List<RosterAssignmentDto>>.Ok(result, "Roster assignments retrieved successfully."));
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+        var totalCount = result.Count;
+        var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+        var items = result.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+
+        return Ok(ApiResponse<object>.Ok(new
+        {
+            items,
+            totalCount,
+            page,
+            pageSize,
+            totalPages
+        }, "Roster assignments retrieved successfully."));
     }
 
     /// <summary>

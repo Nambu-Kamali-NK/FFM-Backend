@@ -109,6 +109,9 @@ namespace FFM.Workforce.Api.Controllers
             [FromQuery] int pageSize = 20,
             CancellationToken cancellationToken = default)
         {
+            page = Math.Max(1, page);
+            pageSize = Math.Clamp(pageSize, 1, 100);
+
             var query = new GetLeaveRequestsQuery
             {
                 ActorUserId = _currentUserService.GetUserId(),

@@ -204,8 +204,10 @@ public class NotificationsController : ControllerBase
     /// Retrieves notification broadcast and audit logs.
     /// </summary>
     [HttpGet("history")]
-    public IActionResult GetHistory([FromQuery] string? priority = null, [FromQuery] int limit = 20)
+    public IActionResult GetHistory([FromQuery] string? priority = null, [FromQuery] int page = 1, [FromQuery] int limit = 20)
     {
+        page = Math.Max(1, page);
+        limit = Math.Clamp(limit, 1, 100);
         var items = _history.AsEnumerable();
 
         if (!string.IsNullOrWhiteSpace(priority) && priority != "ALL")
@@ -213,15 +215,21 @@ public class NotificationsController : ControllerBase
             items = items.Where(i => string.Equals(i.Priority, priority, StringComparison.OrdinalIgnoreCase));
         }
 
+        var totalCount = items.Count();
+        var totalPages = (int)Math.Ceiling(totalCount / (double)limit);
         var list = items
             .OrderByDescending(i => i.CreatedAt)
+            .Skip((page - 1) * limit)
             .Take(limit)
             .ToList();
 
         return Ok(new
         {
             success = true,
-            total = list.Count,
+            total = totalCount,
+            page,
+            pageSize = limit,
+            totalPages,
             data = list
         });
     }

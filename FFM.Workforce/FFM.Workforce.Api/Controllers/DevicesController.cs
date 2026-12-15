@@ -178,10 +178,18 @@ namespace FFM.Workforce.Api.Controllers
         /// </summary>
         [HttpGet("all")]
         [Authorize(Roles = "SYSTEM_ADMIN,ADMIN,EXECUTIVE,MANAGER,SUPERVISOR")]
-        public async Task<IActionResult> GetAllDevices()
+        public async Task<IActionResult> GetAllDevices([FromQuery] int page = 1, [FromQuery] int pageSize = 20)
         {
-            var devices = await _dbContext.UserDevices
-                .OrderByDescending(d => d.CreatedAt)
+            page = Math.Max(1, page);
+            pageSize = Math.Clamp(pageSize, 1, 100);
+
+            var query = _dbContext.UserDevices.AsNoTracking().OrderByDescending(d => d.CreatedAt);
+            var totalCount = await query.CountAsync();
+            var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+
+            var items = await query
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
                 .Select(d => new DeviceDto(
                     d.Id,
                     d.UserId,
@@ -191,7 +199,7 @@ namespace FFM.Workforce.Api.Controllers
                     d.ApprovedAt))
                 .ToListAsync();
 
-            return Ok(devices);
+            return Ok(new { items, totalCount, page, pageSize, totalPages });
         }
 
         private int GetCurrentUserId()
