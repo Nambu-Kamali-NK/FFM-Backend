@@ -28,6 +28,7 @@ public class WorkforceDbContext : DbContext
     public DbSet<BreakRecord> BreakRecords => Set<BreakRecord>();
     public DbSet<AttendanceStatusLookup> AttendanceStatuses => Set<AttendanceStatusLookup>();
     public DbSet<AccountStatusLookup> AccountStatuses => Set<AccountStatusLookup>();
+    public DbSet<CancellationReasonLookup> CancellationReasons => Set<CancellationReasonLookup>();
     public DbSet<AttendanceAuditLog> AttendanceAuditLogs => Set<AttendanceAuditLog>();
     public DbSet<LeaveType> LeaveTypes => Set<LeaveType>();
     public DbSet<LeaveBalance> LeaveBalances => Set<LeaveBalance>();
@@ -74,6 +75,23 @@ public class WorkforceDbContext : DbContext
                 new AccountStatusLookup(1, "ACTIVATED", "Activated"),
                 new AccountStatusLookup(2, "DEACTIVATED", "Deactivated"),
                 new AccountStatusLookup(3, "SUSPENDED", "Suspended")
+            );
+        });
+
+        // ── CancellationReasonLookup ─────────────────────────────────────
+        modelBuilder.Entity<CancellationReasonLookup>(entity =>
+        {
+            entity.ToTable("CancellationReasons");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.ReasonCode).IsRequired().HasMaxLength(100);
+            entity.Property(e => e.Label).IsRequired().HasMaxLength(200);
+            entity.HasData(
+                new CancellationReasonLookup(1, "CLIENT_REQUESTED_RESCHEDULE", "Client requested reschedule"),
+                new CancellationReasonLookup(2, "SITE_INACCESSIBLE", "Site inaccessible / Gate locked"),
+                new CancellationReasonLookup(3, "WEATHER_CONDITIONS", "Adverse weather conditions"),
+                new CancellationReasonLookup(4, "TECHNICIAN_EMERGENCY", "Technician emergency or unavailable"),
+                new CancellationReasonLookup(5, "DUPLICATE_WORK_ORDER", "Duplicate work order created"),
+                new CancellationReasonLookup(6, "OTHER_OPERATIONAL", "Other operational reason")
             );
         });
 

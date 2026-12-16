@@ -126,23 +126,35 @@ public class TasksController : ControllerBase
     }
 
     [HttpGet("cancellation-schema")]
-    public IActionResult GetCancellationSchema()
+    public async Task<IActionResult> GetCancellationSchema(CancellationToken cancellationToken)
     {
+        var reasons = new List<object>();
+        try
+        {
+            var rows = await _dbContext.CancellationReasons
+                .AsNoTracking()
+                .OrderBy(r => r.Id)
+                .Select(r => new { reasonCode = r.ReasonCode, label = r.Label })
+                .ToListAsync(cancellationToken);
+            reasons.AddRange(rows);
+        }
+        catch
+        {
+            reasons.AddRange(new object[]
+            {
+                new { reasonCode = "CLIENT_REQUESTED_RESCHEDULE", label = "Client requested reschedule" },
+                new { reasonCode = "SITE_INACCESSIBLE", label = "Site inaccessible / Gate locked" },
+                new { reasonCode = "WEATHER_CONDITIONS", label = "Adverse weather conditions" },
+                new { reasonCode = "TECHNICIAN_EMERGENCY", label = "Technician emergency or unavailable" },
+                new { reasonCode = "DUPLICATE_WORK_ORDER", label = "Duplicate work order created" },
+                new { reasonCode = "OTHER_OPERATIONAL", label = "Other operational reason" }
+            });
+        }
+
         return Ok(new
         {
             success = true,
-            data = new
-            {
-                reasons = new[]
-                {
-                    new { reasonCode = "CLIENT_REQUESTED_RESCHEDULE", label = "Client requested reschedule" },
-                    new { reasonCode = "SITE_INACCESSIBLE", label = "Site inaccessible / Gate locked" },
-                    new { reasonCode = "WEATHER_CONDITIONS", label = "Adverse weather conditions" },
-                    new { reasonCode = "TECHNICIAN_EMERGENCY", label = "Technician emergency or unavailable" },
-                    new { reasonCode = "DUPLICATE_WORK_ORDER", label = "Duplicate work order created" },
-                    new { reasonCode = "OTHER_OPERATIONAL", label = "Other operational reason" }
-                }
-            }
+            data = new { reasons }
         });
     }
 
