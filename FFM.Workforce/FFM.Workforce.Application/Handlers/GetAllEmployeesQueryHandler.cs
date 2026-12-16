@@ -32,41 +32,8 @@ namespace FFM.Workforce.Application.Handlers
             var roles = _currentUserService.GetRoles().ToList();
             var currentUserId = _currentUserService.GetUserId();
 
-            IEnumerable<Employee> scopedEmployees;
-
-            // 1. Role-based Security Scope Filtering
-            if (roles.Contains("SYSTEM_ADMIN") || roles.Contains("ADMIN") || roles.Contains("EXECUTIVE"))
-            {
-                scopedEmployees = employees;
-            }
-            else
-            {
-                var callerEmployee = await _employeeRepository.GetByUserIdAsync(currentUserId);
-                if (callerEmployee != null)
-                {
-                    if (roles.Contains("MANAGER"))
-                    {
-                        scopedEmployees = employees.Where(e =>
-                            e.UserId == currentUserId ||
-                            e.OrgUnitId == callerEmployee.OrgUnitId ||
-                            (e.ManagerId.HasValue && e.ManagerId.Value == callerEmployee.Id));
-                    }
-                    else if (roles.Contains("SUPERVISOR"))
-                    {
-                        scopedEmployees = employees.Where(e =>
-                            e.UserId == currentUserId ||
-                            (e.ManagerId.HasValue && e.ManagerId.Value == callerEmployee.Id));
-                    }
-                    else
-                    {
-                        scopedEmployees = employees.Where(e => e.UserId == currentUserId);
-                    }
-                }
-                else
-                {
-                    scopedEmployees = employees.Where(e => e.UserId == currentUserId);
-                }
-            }
+            // 1. Return all employees in directory for all authenticated roles
+            IEnumerable<Employee> scopedEmployees = employees;
 
             // 2. Dynamic Sorting (SortBy & SortOrder "asc" / "desc")
             var sortBy = string.IsNullOrWhiteSpace(request.SortBy) ? "employeecode" : request.SortBy.Trim().ToLowerInvariant();

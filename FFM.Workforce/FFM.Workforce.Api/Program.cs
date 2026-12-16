@@ -310,6 +310,7 @@ using (var scope = app.Services.CreateScope())
 
 app.MapHealthChecks("/health");
 app.MapHub<TrackingHub>("/hubs/tracking");
+app.MapHub<FFM.Workforce.Api.Hubs.NotificationHub>("/hubs/notifications");
 app.MapControllers().RequireRateLimiting("WorkforcePolicy");
 
 app.Run();

@@ -72,9 +72,8 @@ public class WorkforceDbContext : DbContext
             entity.Property(e => e.Code).IsRequired().HasMaxLength(50);
             entity.Property(e => e.Name).IsRequired().HasMaxLength(100);
             entity.HasData(
-                new AccountStatusLookup(1, "ACTIVATED", "Activated"),
-                new AccountStatusLookup(2, "DEACTIVATED", "Deactivated"),
-                new AccountStatusLookup(3, "SUSPENDED", "Suspended")
+                new AccountStatusLookup(1, "ENABLE", "Enable"),
+                new AccountStatusLookup(2, "DISABLE", "Disable")
             );
         });
 

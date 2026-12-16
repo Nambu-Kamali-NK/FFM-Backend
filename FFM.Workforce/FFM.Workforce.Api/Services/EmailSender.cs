@@ -1,6 +1,10 @@
 using System;
 using System.Net;
+using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Net.Mail;
+using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -142,6 +146,39 @@ namespace FFM.Workforce.Api.Services
                 : (!string.IsNullOrWhiteSpace(username) && username.Contains('@') ? username : "no-reply@muscat.gov.om");
             var senderName = _config["Smtp:SenderName"]?.Trim() ?? "Muscat Municipality FFM";
             var timeoutMs = int.TryParse(_config["Smtp:TimeoutMs"], out var t) && t > 0 ? t : 15000;
+
+            var resendApiKey = _config["Resend:ApiKey"]?.Trim();
+            if (!string.IsNullOrWhiteSpace(resendApiKey))
+            {
+                try
+                {
+                    using var http = new HttpClient { Timeout = TimeSpan.FromMilliseconds(timeoutMs) };
+                    http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", resendApiKey);
+                    var fromAddress = _config["Resend:FromEmail"]?.Trim() ?? "onboarding@resend.dev";
+                    var payload = JsonSerializer.Serialize(new
+                    {
+                        from = $"{senderName} <{fromAddress}>",
+                        to = new[] { recipient },
+                        subject,
+                        html = htmlBody
+                    });
+                    using var content = new StringContent(payload, Encoding.UTF8, "application/json");
+                    var resp = await http.PostAsync("https://api.resend.com/emails", content);
+                    if (resp.IsSuccessStatusCode)
+                    {
+                        _logger.LogInformation("[RESEND SENT] To={Recipient} Subject={Subject}", recipient, subject);
+                        return (true, null);
+                    }
+                    var errBody = await resp.Content.ReadAsStringAsync();
+                    _logger.LogWarning("[RESEND FAILED] Status={Status} Body={Body}", resp.StatusCode, errBody);
+                    return (false, $"Resend error ({resp.StatusCode}): {errBody}");
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "[RESEND ERROR] Failed to send email to {Recipient}", recipient);
+                    return (false, ex.Message);
+                }
+            }
 
             if (!string.IsNullOrWhiteSpace(host) && !string.IsNullOrWhiteSpace(username) && !string.IsNullOrWhiteSpace(password))
             {

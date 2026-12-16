@@ -51,9 +51,8 @@ public class LookupsController : ControllerBase
         {
             accountStatuses.AddRange(new object[]
             {
-                new { Id = 1, Code = "ACTIVATED", Name = "Activated" },
-                new { Id = 2, Code = "DEACTIVATED", Name = "Deactivated" },
-                new { Id = 3, Code = "SUSPENDED", Name = "Suspended" }
+                new { Id = 1, Code = "ENABLE", Name = "Enable" },
+                new { Id = 2, Code = "DISABLE", Name = "Disable" }
             });
         }
 
