@@ -27,6 +27,7 @@ public class WorkforceDbContext : DbContext
     public DbSet<AttendanceRecord> AttendanceRecords => Set<AttendanceRecord>();
     public DbSet<BreakRecord> BreakRecords => Set<BreakRecord>();
     public DbSet<AttendanceStatusLookup> AttendanceStatuses => Set<AttendanceStatusLookup>();
+    public DbSet<AccountStatusLookup> AccountStatuses => Set<AccountStatusLookup>();
     public DbSet<AttendanceAuditLog> AttendanceAuditLogs => Set<AttendanceAuditLog>();
     public DbSet<LeaveType> LeaveTypes => Set<LeaveType>();
     public DbSet<LeaveBalance> LeaveBalances => Set<LeaveBalance>();
@@ -59,6 +60,20 @@ public class WorkforceDbContext : DbContext
                 new AttendanceStatusLookup(3, "COMPLETED", "Attendance session completed and checked out"),
                 new AttendanceStatusLookup(4, "CORRECTED", "Attendance record regularized or corrected by manager"),
                 new AttendanceStatusLookup(5, "INCOMPLETE", "Attendance session incomplete or requires attention")
+            );
+        });
+
+        // ── AccountStatusLookup ──────────────────────────────────────────
+        modelBuilder.Entity<AccountStatusLookup>(entity =>
+        {
+            entity.ToTable("AccountStatuses");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Code).IsRequired().HasMaxLength(50);
+            entity.Property(e => e.Name).IsRequired().HasMaxLength(100);
+            entity.HasData(
+                new AccountStatusLookup(1, "ACTIVATED", "Activated"),
+                new AccountStatusLookup(2, "DEACTIVATED", "Deactivated"),
+                new AccountStatusLookup(3, "SUSPENDED", "Suspended")
             );
         });
 

@@ -37,6 +37,26 @@ public class LookupsController : ControllerBase
             .Select(s => new { s.Id, s.Code })
             .ToListAsync(cancellationToken);
 
+        var accountStatuses = new List<object>();
+        try
+        {
+            var accRows = await _dbContext.AccountStatuses
+                .AsNoTracking()
+                .OrderBy(s => s.Id)
+                .Select(s => new { s.Id, s.Code, s.Name })
+                .ToListAsync(cancellationToken);
+            accountStatuses.AddRange(accRows);
+        }
+        catch
+        {
+            accountStatuses.AddRange(new object[]
+            {
+                new { Id = 1, Code = "ACTIVATED", Name = "Activated" },
+                new { Id = 2, Code = "DEACTIVATED", Name = "Deactivated" },
+                new { Id = 3, Code = "SUSPENDED", Name = "Suspended" }
+            });
+        }
+
         var directorates = orgUnits.Count > 0
             ? orgUnits.Select(o => o.Name).Distinct().ToList()
             : new List<string> { "Roads", "Parks", "Waste", "Planning", "Water", "Events", "Health & Inspection", "IT" };
@@ -60,6 +80,7 @@ public class LookupsController : ControllerBase
             taskPriorities,
             taskStatuses,
             attendanceStatuses = attStatusNames,
+            accountStatuses,
             shiftGracePeriods,
             shiftTypes,
             orgUnits,
