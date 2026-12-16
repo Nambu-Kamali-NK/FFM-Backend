@@ -147,6 +147,38 @@ namespace FFM.Workforce.Api.Services
             var senderName = _config["Smtp:SenderName"]?.Trim() ?? "Muscat Municipality FFM";
             var timeoutMs = int.TryParse(_config["Smtp:TimeoutMs"], out var t) && t > 0 ? t : 15000;
 
+            var brevoApiKey = _config["Brevo:ApiKey"]?.Trim();
+            if (!string.IsNullOrWhiteSpace(brevoApiKey))
+            {
+                try
+                {
+                    using var http = new HttpClient { Timeout = TimeSpan.FromMilliseconds(timeoutMs) };
+                    http.DefaultRequestHeaders.Add("api-key", brevoApiKey);
+                    var payload = JsonSerializer.Serialize(new
+                    {
+                        sender = new { name = senderName, email = senderEmail },
+                        to = new[] { new { email = recipient } },
+                        subject,
+                        htmlContent = htmlBody
+                    });
+                    using var content = new StringContent(payload, Encoding.UTF8, "application/json");
+                    var resp = await http.PostAsync("https://api.brevo.com/v3/smtp/email", content);
+                    if (resp.IsSuccessStatusCode)
+                    {
+                        _logger.LogInformation("[BREVO SENT] To={Recipient} Subject={Subject}", recipient, subject);
+                        return (true, null);
+                    }
+                    var errBody = await resp.Content.ReadAsStringAsync();
+                    _logger.LogWarning("[BREVO FAILED] Status={Status} Body={Body}", resp.StatusCode, errBody);
+                    return (false, $"Brevo error ({resp.StatusCode}): {errBody}");
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "[BREVO ERROR] Failed to send email to {Recipient}", recipient);
+                    return (false, ex.Message);
+                }
+            }
+
             var resendApiKey = _config["Resend:ApiKey"]?.Trim();
             if (!string.IsNullOrWhiteSpace(resendApiKey))
             {
