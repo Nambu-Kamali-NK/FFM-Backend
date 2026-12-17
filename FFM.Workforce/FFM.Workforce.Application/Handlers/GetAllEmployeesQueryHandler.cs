@@ -36,7 +36,7 @@ namespace FFM.Workforce.Application.Handlers
             IEnumerable<Employee> scopedEmployees = employees;
 
             // 2. Dynamic Sorting (SortBy & SortOrder "asc" / "desc")
-            var sortBy = string.IsNullOrWhiteSpace(request.SortBy) ? "employeecode" : request.SortBy.Trim().ToLowerInvariant();
+            var sortBy = string.IsNullOrWhiteSpace(request.SortBy) ? "name" : request.SortBy.Trim().ToLowerInvariant();
             bool isDesc = !string.IsNullOrWhiteSpace(request.SortOrder) && request.SortOrder.Trim().Equals("desc", StringComparison.OrdinalIgnoreCase);
 
             scopedEmployees = sortBy switch
