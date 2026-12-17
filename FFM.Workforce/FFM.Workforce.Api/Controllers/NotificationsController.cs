@@ -2,11 +2,14 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Claims;
 using System.Threading;
 using System.Threading.Tasks;
+using FFM.Workforce.Infrastructure;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace FFM.Workforce.Api.Controllers;
 
@@ -16,6 +19,12 @@ namespace FFM.Workforce.Api.Controllers;
 [AllowAnonymous]
 public class NotificationsController : ControllerBase
 {
+    private readonly WorkforceDbContext? _dbContext;
+
+    public NotificationsController(WorkforceDbContext? dbContext = null)
+    {
+        _dbContext = dbContext;
+    }
     // Thread-safe in-memory store for broadcast history & simulated device tokens
     private static readonly ConcurrentBag<NotificationHistoryItem> _history = new(new[]
     {
@@ -204,11 +213,37 @@ public class NotificationsController : ControllerBase
     /// Retrieves notification broadcast and audit logs.
     /// </summary>
     [HttpGet("history")]
-    public IActionResult GetHistory([FromQuery] string? priority = null, [FromQuery] int page = 1, [FromQuery] int limit = 20)
+    public async Task<IActionResult> GetHistory([FromQuery] string? priority = null, [FromQuery] int page = 1, [FromQuery] int limit = 20, CancellationToken cancellationToken = default)
     {
         page = Math.Max(1, page);
         limit = Math.Clamp(limit, 1, 100);
         var items = _history.AsEnumerable();
+
+        var userIdClaim = User?.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                       ?? User?.FindFirst("userId")?.Value;
+        if (_dbContext != null && int.TryParse(userIdClaim, out var uid) && uid > 0)
+        {
+            var userCreatedAt = await _dbContext.Employees
+                .AsNoTracking()
+                .Where(e => e.UserId == uid)
+                .Select(e => (DateTime?)e.CreatedAt)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (userCreatedAt.HasValue)
+            {
+                items = items.Where(i => i.CreatedAt >= userCreatedAt.Value);
+            }
+        }
+
+        var userRoles = User?.FindAll(ClaimTypes.Role).Select(c => c.Value.ToUpperInvariant()).ToList() ?? new List<string>();
+        var isAdmin = userRoles.Contains("SYSTEM_ADMIN") || userRoles.Contains("ADMIN");
+        if (!isAdmin && userRoles.Count > 0)
+        {
+            items = items.Where(i =>
+                string.IsNullOrWhiteSpace(i.TargetType) ||
+                i.TargetType.Equals("ALL", StringComparison.OrdinalIgnoreCase) ||
+                userRoles.Any(r => i.TargetType.Contains(r, StringComparison.OrdinalIgnoreCase)));
+        }
 
         if (!string.IsNullOrWhiteSpace(priority) && priority != "ALL")
         {
