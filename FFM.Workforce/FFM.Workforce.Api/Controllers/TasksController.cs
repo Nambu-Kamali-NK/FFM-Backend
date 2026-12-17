@@ -34,7 +34,7 @@ public class TasksController : ControllerBase
         CancellationToken cancellationToken = default)
     {
         page = Math.Max(1, page);
-        pageSize = Math.Clamp(pageSize, 1, 100);
+        pageSize = Math.Clamp(pageSize, 1, 200);
 
         if (page < 1) page = 1;
         if (pageSize < 1) pageSize = 10; // prevents from if someone requesting pagesize = 0 or -4 (negative numbers)
