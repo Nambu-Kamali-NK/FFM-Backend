@@ -118,7 +118,7 @@ namespace FFM.Workforce.Application.Handlers
                 UsernameOrEmail = usernameOrEmail,
                 PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password),
                 Role = identityRole,
-                Status = FFM.Identity.Access.Domain.Entities.AccountStatus.Active, // Active so they can login immediately
+                Status = FFM.Identity.Access.Domain.Entities.AccountStatus.PendingActivation, // Must be activated before login
                 MfaEnabled = false,
                 FailedAttempts = 0
             };
