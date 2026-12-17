@@ -93,6 +93,15 @@ namespace FFM.Workforce.Api.Controllers
                 return Unauthorized(new { success = false, message = "Invalid email address or password." });
             }
 
+            if (user.Status != FFM.Identity.Access.Domain.Entities.AccountStatus.Active)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new
+                {
+                    success = false,
+                    message = "Your account is not activated yet. Please contact an administrator to enable your account."
+                });
+            }
+
             // ================= DEVICE BINDING ENFORCEMENT =================
             var deviceId = request.DeviceId?.Trim() ?? Request?.Headers["X-Device-Id"].FirstOrDefault()?.Trim();
             var clientId = Request?.Headers["X-Client-Id"].FirstOrDefault()?.Trim().ToLowerInvariant() ?? "ffm-web";
