@@ -41,7 +41,7 @@ public class NotificationsController : ControllerBase
             DeliveredCount = 14,
             FailedCount = 0,
             Status = "DELIVERED",
-            CreatedAt = DateTime.UtcNow.AddMinutes(-25)
+            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc)
         },
         new NotificationHistoryItem
         {
