@@ -217,7 +217,7 @@ public class NotificationsController : ControllerBase
     {
         page = Math.Max(1, page);
         limit = Math.Clamp(limit, 1, 100);
-        var items = _history.AsEnumerable();
+        var items = _history.Where(i => !i.Id.StartsWith("NOTIF-98"));
 
         var userIdClaim = User?.FindFirst(ClaimTypes.NameIdentifier)?.Value
                        ?? User?.FindFirst("userId")?.Value;
