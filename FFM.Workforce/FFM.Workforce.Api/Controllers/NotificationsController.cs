@@ -16,7 +16,7 @@ namespace FFM.Workforce.Api.Controllers;
 [ApiController]
 [Route("api/v1/[controller]")]
 [Route("api/[controller]")]
-[AllowAnonymous]
+[Authorize]
 public class NotificationsController : ControllerBase
 {
     private readonly WorkforceDbContext? _dbContext;
