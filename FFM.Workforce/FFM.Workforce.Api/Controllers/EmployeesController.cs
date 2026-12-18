@@ -198,7 +198,7 @@ namespace FFM.Workforce.Api.Controllers
                         var usr = await _dbContext.Users.FindAsync(new object[] { emp.UserId }, cancellationToken);
                         if (usr != null)
                         {
-                            usr.Status = FFM.Identity.Access.Domain.Entities.AccountStatus.Inactive;
+                            usr.Status = FFM.Identity.Access.Domain.Entities.AccountStatus.Deactivated;
                             await _dbContext.SaveChangesAsync(cancellationToken);
                         }
                     }
