@@ -18,15 +18,18 @@ namespace FFM.Workforce.Api.Controllers
         private readonly IMediator _mediator;
         private readonly ICurrentUserService _currentUserService;
         private readonly IEmployeeRepository? _employeeRepository;
+        private readonly FFM.Workforce.Infrastructure.WorkforceDbContext? _dbContext;
 
         public EmployeesController(
             IMediator mediator,
             ICurrentUserService currentUserService,
-            IEmployeeRepository? employeeRepository = null)
+            IEmployeeRepository? employeeRepository = null,
+            FFM.Workforce.Infrastructure.WorkforceDbContext? dbContext = null)
         {
             _mediator = mediator;
             _currentUserService = currentUserService;
             _employeeRepository = employeeRepository;
+            _dbContext = dbContext;
         }
 
         public record DeleteEmployeeRequest(int Id);
@@ -164,6 +167,19 @@ namespace FFM.Workforce.Api.Controllers
                     ActorUserId = _currentUserService.GetUserId()
                 };
                 await _mediator.Send(command, cancellationToken);
+                if (_dbContext != null)
+                {
+                    var emp = await _dbContext.Employees.FindAsync(new object[] { request.Id }, cancellationToken);
+                    if (emp != null)
+                    {
+                        var usr = await _dbContext.Users.FindAsync(new object[] { emp.UserId }, cancellationToken);
+                        if (usr != null)
+                        {
+                            usr.Status = FFM.Identity.Access.Domain.Entities.AccountStatus.Active;
+                            await _dbContext.SaveChangesAsync(cancellationToken);
+                        }
+                    }
+                }
                 return Ok(ApiResponse<object>.Ok(new { id = request.Id, isActive = true }, "Employee activated successfully."));
             }
             else
@@ -174,6 +190,19 @@ namespace FFM.Workforce.Api.Controllers
                     ActorUserId = _currentUserService.GetUserId()
                 };
                 await _mediator.Send(command, cancellationToken);
+                if (_dbContext != null)
+                {
+                    var emp = await _dbContext.Employees.FindAsync(new object[] { request.Id }, cancellationToken);
+                    if (emp != null)
+                    {
+                        var usr = await _dbContext.Users.FindAsync(new object[] { emp.UserId }, cancellationToken);
+                        if (usr != null)
+                        {
+                            usr.Status = FFM.Identity.Access.Domain.Entities.AccountStatus.Inactive;
+                            await _dbContext.SaveChangesAsync(cancellationToken);
+                        }
+                    }
+                }
                 return Ok(ApiResponse<object>.Ok(new { id = request.Id, isActive = false }, "Employee deactivated successfully."));
             }
         }
