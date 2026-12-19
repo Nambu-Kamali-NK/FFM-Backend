@@ -21,11 +21,16 @@ namespace FFM.Workforce.Api.Controllers
     {
         private readonly IMediator _mediator;
         private readonly ICurrentUserService _currentUserService;
+        private readonly FFM.Workforce.Api.Services.INotificationService? _notificationService;
 
-        public LeaveController(IMediator mediator, ICurrentUserService currentUserService)
+        public LeaveController(
+            IMediator mediator,
+            ICurrentUserService currentUserService,
+            FFM.Workforce.Api.Services.INotificationService? notificationService = null)
         {
             _mediator = mediator;
             _currentUserService = currentUserService;
+            _notificationService = notificationService;
         }
 
         /// <summary>
@@ -91,6 +96,16 @@ namespace FFM.Workforce.Api.Controllers
             };
 
             var result = await _mediator.Send(command, cancellationToken);
+            if (_notificationService != null)
+            {
+                await _notificationService.NotifyAsync(
+                    "New Leave Request",
+                    $"User #{command.ActorUserId} submitted a leave request ({request.StartDate:yyyy-MM-dd} to {request.EndDate:yyyy-MM-dd}).",
+                    category: "hr",
+                    priority: "HIGH",
+                    targetRole: "MANAGER",
+                    cancellationToken: cancellationToken);
+            }
             return StatusCode(StatusCodes.Status201Created, ApiResponse<LeaveRequestDto>.Ok(result, "Leave request submitted successfully and is pending approval."));
         }
 

@@ -41,6 +41,7 @@ builder.Services.AddControllers()
     });
 builder.Services.AddSignalR();
 builder.Services.AddScoped<IEmailSender, EmailSender>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddHealthChecks();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>

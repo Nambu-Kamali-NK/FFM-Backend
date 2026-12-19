@@ -217,56 +217,126 @@ public class NotificationsController : ControllerBase
     {
         page = Math.Max(1, page);
         limit = Math.Clamp(limit, 1, 100);
-        var items = _history.Where(i => !i.Id.StartsWith("NOTIF-98"));
 
         var userIdClaim = User?.FindFirst(ClaimTypes.NameIdentifier)?.Value
                        ?? User?.FindFirst("userId")?.Value;
-        if (_dbContext != null && int.TryParse(userIdClaim, out var uid) && uid > 0)
+        int.TryParse(userIdClaim, out var uid);
+
+        DateTime? userCreatedAt = null;
+        if (_dbContext != null && uid > 0)
         {
-            var userCreatedAt = await _dbContext.Employees
+            userCreatedAt = await _dbContext.Employees
                 .AsNoTracking()
                 .Where(e => e.UserId == uid)
                 .Select(e => (DateTime?)e.CreatedAt)
                 .FirstOrDefaultAsync(cancellationToken);
-
-            if (userCreatedAt.HasValue)
-            {
-                items = items.Where(i => i.CreatedAt >= userCreatedAt.Value);
-            }
         }
 
         var userRoles = User?.FindAll(ClaimTypes.Role).Select(c => c.Value.ToUpperInvariant()).ToList() ?? new List<string>();
         var isAdmin = userRoles.Contains("SYSTEM_ADMIN") || userRoles.Contains("ADMIN");
-        if (!isAdmin && userRoles.Count > 0)
-        {
-            items = items.Where(i =>
-                string.IsNullOrWhiteSpace(i.TargetType) ||
-                i.TargetType.Equals("ALL", StringComparison.OrdinalIgnoreCase) ||
-                userRoles.Any(r => i.TargetType.Contains(r, StringComparison.OrdinalIgnoreCase)));
-        }
 
-        if (!string.IsNullOrWhiteSpace(priority) && priority != "ALL")
+        if (_dbContext != null)
         {
-            items = items.Where(i => string.Equals(i.Priority, priority, StringComparison.OrdinalIgnoreCase));
-        }
+            try
+            {
+                var dbQuery = _dbContext.AppNotifications.AsNoTracking().AsQueryable();
 
-        var totalCount = items.Count();
-        var totalPages = (int)Math.Ceiling(totalCount / (double)limit);
-        var list = items
-            .OrderByDescending(i => i.CreatedAt)
-            .Skip((page - 1) * limit)
-            .Take(limit)
-            .ToList();
+                if (userCreatedAt.HasValue)
+                {
+                    dbQuery = dbQuery.Where(n => n.CreatedAt >= userCreatedAt.Value);
+                }
+
+                if (!isAdmin)
+                {
+                    dbQuery = dbQuery.Where(n =>
+                        (n.TargetUserId.HasValue && n.TargetUserId.Value == uid) ||
+                        (!n.TargetUserId.HasValue && (n.TargetRole == "ALL" || userRoles.Contains(n.TargetRole))));
+                }
+
+                if (!string.IsNullOrWhiteSpace(priority) && priority != "ALL")
+                {
+                    var p = priority.Trim().ToUpperInvariant();
+                    dbQuery = dbQuery.Where(n => n.Priority.ToUpper() == p);
+                }
+
+                var dbTotal = await dbQuery.CountAsync(cancellationToken);
+                var dbTotalPages = (int)Math.Ceiling(dbTotal / (double)limit);
+                var dbList = await dbQuery
+                    .OrderByDescending(n => n.CreatedAt)
+                    .Skip((page - 1) * limit)
+                    .Take(limit)
+                    .Select(n => new
+                    {
+                        id = n.Id,
+                        title = n.Title,
+                        message = n.Message,
+                        category = n.Category,
+                        priority = n.Priority,
+                        targetType = n.TargetRole,
+                        targetUserId = n.TargetUserId,
+                        channel = n.Channel,
+                        isRead = n.IsRead,
+                        createdAt = n.CreatedAt
+                    })
+                    .ToListAsync(cancellationToken);
+
+                return Ok(new
+                {
+                    success = true,
+                    total = dbTotal,
+                    page,
+                    pageSize = limit,
+                    totalPages = dbTotalPages,
+                    data = dbList
+                });
+            }
+            catch
+            {
+                // Fall back to empty list if AppNotifications table is not yet created
+            }
+        }
 
         return Ok(new
         {
             success = true,
-            total = totalCount,
+            total = 0,
             page,
             pageSize = limit,
-            totalPages,
-            data = list
+            totalPages = 0,
+            data = Array.Empty<object>()
         });
+    }
+
+    [HttpPost("{id:int}/read")]
+    public async Task<IActionResult> MarkRead(int id, CancellationToken cancellationToken = default)
+    {
+        if (_dbContext != null)
+        {
+            var item = await _dbContext.AppNotifications.FindAsync(new object[] { id }, cancellationToken);
+            if (item != null)
+            {
+                item.IsRead = true;
+                await _dbContext.SaveChangesAsync(cancellationToken);
+            }
+        }
+        return Ok(new { success = true });
+    }
+
+    [HttpPost("mark-all-read")]
+    public async Task<IActionResult> MarkAllRead(CancellationToken cancellationToken = default)
+    {
+        if (_dbContext != null)
+        {
+            var userIdClaim = User?.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                           ?? User?.FindFirst("userId")?.Value;
+            int.TryParse(userIdClaim, out var uid);
+            var unread = await _dbContext.AppNotifications
+                .Where(n => !n.IsRead && (!n.TargetUserId.HasValue || n.TargetUserId.Value == uid))
+                .ToListAsync(cancellationToken);
+            foreach (var n in unread) n.IsRead = true;
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+        return Ok(new { success = true });
     }
 
     /// <summary>

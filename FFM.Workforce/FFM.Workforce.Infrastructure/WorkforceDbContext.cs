@@ -29,6 +29,7 @@ public class WorkforceDbContext : DbContext
     public DbSet<AttendanceStatusLookup> AttendanceStatuses => Set<AttendanceStatusLookup>();
     public DbSet<AccountStatusLookup> AccountStatuses => Set<AccountStatusLookup>();
     public DbSet<CancellationReasonLookup> CancellationReasons => Set<CancellationReasonLookup>();
+    public DbSet<AppNotification> AppNotifications => Set<AppNotification>();
     public DbSet<AttendanceAuditLog> AttendanceAuditLogs => Set<AttendanceAuditLog>();
     public DbSet<LeaveType> LeaveTypes => Set<LeaveType>();
     public DbSet<LeaveBalance> LeaveBalances => Set<LeaveBalance>();
@@ -92,6 +93,19 @@ public class WorkforceDbContext : DbContext
                 new CancellationReasonLookup(5, "DUPLICATE_WORK_ORDER", "Duplicate work order created"),
                 new CancellationReasonLookup(6, "OTHER_OPERATIONAL", "Other operational reason")
             );
+        });
+
+        // ── AppNotification ──────────────────────────────────────────────
+        modelBuilder.Entity<AppNotification>(entity =>
+        {
+            entity.ToTable("AppNotifications");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Title).IsRequired().HasMaxLength(200);
+            entity.Property(e => e.Message).IsRequired().HasMaxLength(1000);
+            entity.Property(e => e.Category).IsRequired().HasMaxLength(50);
+            entity.Property(e => e.Priority).IsRequired().HasMaxLength(30);
+            entity.Property(e => e.TargetRole).IsRequired().HasMaxLength(50);
+            entity.Property(e => e.Channel).IsRequired().HasMaxLength(30);
         });
 
         // ── AttendanceRecord ────────────────────────────────────────────────
