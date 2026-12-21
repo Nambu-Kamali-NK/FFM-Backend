@@ -57,12 +57,12 @@ public class AssignRosterCommandHandler : IRequestHandler<AssignRosterCommand, R
             throw new InvalidOperationException("Cannot assign an inactive shift template.");
         }
 
-        // 5. Shift Modification Guard: Cannot assign or modify shifts for today or past dates
+        // 5. Shift Modification Guard: Cannot assign or modify shifts for past dates (today and upcoming allowed)
         var targetDate = request.RosterDate.Date;
         var today = DateTime.UtcNow.Date;
-        if (targetDate <= today)
+        if (targetDate < today)
         {
-            throw new InvalidOperationException("Shifts for the present date (today) or past dates cannot be assigned or modified. Modifications are strictly restricted to upcoming days (tomorrow onwards).");
+            throw new InvalidOperationException("Shifts for past dates cannot be assigned or modified. Modifications are allowed for today and upcoming days.");
         }
 
         // 6. Leave Conflict Guard (BR-8 / BR-9: Employee on leave cannot be rostered)
