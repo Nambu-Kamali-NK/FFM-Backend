@@ -38,10 +38,10 @@ public class AssignRosterCommandHandler : IRequestHandler<AssignRosterCommand, R
             throw new KeyNotFoundException($"Employee with Id {request.EmployeeId} not found.");
         }
 
-        // 2. Validate employee is ACTIVE (BR-2)
-        if (employee.Status != EmployeeStatus.ACTIVE)
+        // 2. Allow ACTIVE and PENDING_ACTIVATION employees to be assigned an initial shift (block only DEACTIVATED)
+        if (employee.Status == EmployeeStatus.DEACTIVATED)
         {
-            throw new InvalidOperationException("Only active employees can be assigned to a shift roster.");
+            throw new InvalidOperationException("Deactivated employees cannot be assigned to a shift roster.");
         }
 
         // 3. Validate shift exists
