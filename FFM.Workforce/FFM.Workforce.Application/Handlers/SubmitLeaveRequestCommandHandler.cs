@@ -25,8 +25,17 @@ namespace FFM.Workforce.Application.Handlers
 
         public async Task<LeaveRequestDto> Handle(SubmitLeaveRequestCommand request, CancellationToken cancellationToken)
         {
-            // 1. Resolve employee
+            // 1. Resolve employee (by UserId, with Email fallback + auto-link)
             var employee = await _employeeRepository.GetByUserIdAsync(request.ActorUserId);
+            if (employee == null && !string.IsNullOrWhiteSpace(request.ActorEmail))
+            {
+                employee = await _employeeRepository.GetByEmailAsync(request.ActorEmail);
+                if (employee != null && employee.UserId == null && request.ActorUserId > 0)
+                {
+                    employee.UserId = request.ActorUserId;
+                    await _employeeRepository.UpdateAsync(employee);
+                }
+            }
             if (employee == null)
             {
                 throw new KeyNotFoundException("No employee profile found for the authenticated user.");

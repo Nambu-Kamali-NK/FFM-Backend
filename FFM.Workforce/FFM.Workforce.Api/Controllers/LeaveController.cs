@@ -88,6 +88,7 @@ namespace FFM.Workforce.Api.Controllers
             var command = new SubmitLeaveRequestCommand
             {
                 ActorUserId = _currentUserService.GetUserId(),
+                ActorEmail = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? User.FindFirst("email")?.Value,
                 LeaveTypeId = request.LeaveTypeId,
                 StartDate = request.StartDate,
                 EndDate = request.EndDate,
