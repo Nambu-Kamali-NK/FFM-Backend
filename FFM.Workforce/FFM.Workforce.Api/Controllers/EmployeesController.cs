@@ -57,6 +57,7 @@ namespace FFM.Workforce.Api.Controllers
                 ManagerId = request.ManagerId,
                 Email = request.Email,
                 Mobile = request.Mobile,
+                Gender = request.Gender,
                 ActorUserId = _currentUserService.GetUserId()
             };
 

@@ -179,6 +179,8 @@ namespace FFM.Workforce.Application.Handlers
                     mobile: request.Mobile,
                     createdBy: createdByString);
 
+                employee.SetGender(request.Gender);
+
                 await _employeeRepository.AddAsync(employee);
                 await _employeeRepository.SaveChangesAsync();
 

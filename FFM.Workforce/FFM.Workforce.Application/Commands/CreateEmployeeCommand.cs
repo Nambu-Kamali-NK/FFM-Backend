@@ -20,6 +20,7 @@ namespace FFM.Workforce.Application.Commands
         // Optional contact fields — validated when supplied.
         public string? Email { get; set; }
         public string? Mobile { get; set; }
+        public string? Gender { get; set; }
 
         // Server-populated from JWT — never supplied by the client unless explicitly set.
         public int ActorUserId { get; set; }

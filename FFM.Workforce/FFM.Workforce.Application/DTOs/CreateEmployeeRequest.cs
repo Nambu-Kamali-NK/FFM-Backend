@@ -13,5 +13,6 @@ namespace FFM.Workforce.Application.DTOs
         public int? ManagerId { get; set; }
         public string? Email { get; set; }
         public string? Mobile { get; set; }
+        public string? Gender { get; set; }
     }
 }

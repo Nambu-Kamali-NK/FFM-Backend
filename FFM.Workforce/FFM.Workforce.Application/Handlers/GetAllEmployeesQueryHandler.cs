@@ -75,6 +75,7 @@ namespace FFM.Workforce.Application.Handlers
                 ManagerId = employee.ManagerId,
                 Email = employee.Email,
                 Mobile = employee.Mobile,
+                Gender = employee.Gender,
                 Status = employee.Status.ToString(),
                 CreatedAt = employee.CreatedAt,
                 CreatedBy = string.IsNullOrWhiteSpace(employee.CreatedBy) ? "System Admin" : employee.CreatedBy

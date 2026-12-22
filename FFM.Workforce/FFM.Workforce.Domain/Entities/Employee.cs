@@ -18,6 +18,9 @@ namespace FFM.Workforce.Domain.Entities
         public string Name { get; private set; } = default!;
         public string? Email { get; private set; }
         public string? Mobile { get; private set; }
+        public string? Gender { get; private set; }
+
+        public void SetGender(string? gender) => Gender = string.IsNullOrWhiteSpace(gender) ? null : gender.Trim();
 
         public int RoleId { get; private set; }
         public Role Role { get; private set; } = default!;
