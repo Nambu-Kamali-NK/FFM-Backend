@@ -85,10 +85,14 @@ namespace FFM.Workforce.Application.Handlers
                 page,
                 pageSize);
 
+            var allEmps = await _employeeRepository.GetAllAsync();
+            var empNameMap = allEmps.ToDictionary(e => e.Id, e => e.Name);
+
             var dtos = items.Select(r => new LeaveRequestDto
             {
                 Id = r.Id,
                 EmployeeId = r.EmployeeId,
+                EmployeeName = empNameMap.TryGetValue(r.EmployeeId, out var empName) ? empName : $"Emp #{r.EmployeeId}",
                 LeaveTypeId = r.LeaveTypeId,
                 LeaveTypeName = r.LeaveType?.Name ?? string.Empty,
                 LeaveTypeCode = r.LeaveType?.Code ?? string.Empty,
