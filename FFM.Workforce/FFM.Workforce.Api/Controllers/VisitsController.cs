@@ -219,7 +219,7 @@ public class VisitsController : ControllerBase
         {
             return BadRequest(new { success = false, message = "FileName is required in request body." });
         }
-
+ 
         var visitId = request.VisitId ?? request.TaskId ?? 1;
         var uniqueId = Guid.NewGuid().ToString("N")[..8];
         var sanitized = System.IO.Path.GetFileName(request.FileName.Trim());

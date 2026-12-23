@@ -93,7 +93,7 @@ namespace FFM.Workforce.Api.Controllers
                 StartDate = request.StartDate,
                 EndDate = request.EndDate,
                 IsHalfDay = request.IsHalfDay,
-                Reason = request.Reason
+                Reason = string.IsNullOrWhiteSpace(request.Reason) ? "Personal leave" : request.Reason.Trim()
             };
 
             var result = await _mediator.Send(command, cancellationToken);

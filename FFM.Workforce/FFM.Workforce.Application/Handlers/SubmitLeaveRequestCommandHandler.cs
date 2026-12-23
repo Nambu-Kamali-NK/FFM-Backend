@@ -55,19 +55,33 @@ namespace FFM.Workforce.Application.Handlers
                 throw new InvalidOperationException("A leave request already exists for this date range with status PENDING or APPROVED.");
             }
 
-            // 5. Calculate Days Count (BR-LEV-05)
-            decimal daysCount;
+            // 5. Calculate Days Count (BR-LEV-05) — exclude weekends (Saturday & Sunday)
+            decimal daysCount = 0m;
             if (request.IsHalfDay)
             {
                 if (request.StartDate.Date != request.EndDate.Date)
                 {
                     throw new ArgumentException("Half-day leave requests must have identical StartDate and EndDate.");
                 }
+                if (request.StartDate.DayOfWeek == DayOfWeek.Saturday || request.StartDate.DayOfWeek == DayOfWeek.Sunday)
+                {
+                    throw new ArgumentException("Cannot apply half-day leave on a weekend.");
+                }
                 daysCount = 0.5m;
             }
             else
             {
-                daysCount = (decimal)((request.EndDate.Date - request.StartDate.Date).Days + 1);
+                for (var d = request.StartDate.Date; d <= request.EndDate.Date; d = d.AddDays(1))
+                {
+                    if (d.DayOfWeek != DayOfWeek.Saturday && d.DayOfWeek != DayOfWeek.Sunday)
+                    {
+                        daysCount += 1m;
+                    }
+                }
+                if (daysCount <= 0m)
+                {
+                    throw new ArgumentException("Selected date range contains only weekends.");
+                }
             }
 
             // 6. Balance Sufficiency Guard (BR-LEV-02)

@@ -424,7 +424,7 @@ public class TasksController : ControllerBase
 
         if (string.IsNullOrWhiteSpace(request.CompletionNotes) || request.CompletionNotes.Trim().Length < 5)
         {
-            return BadRequest(new { success = false, message = "CompletionNotes are mandatory and must be at least 5 characters." });
+            return BadRequest(new { success = false, message = ";CompletionNotes are mandatory and must be at least 5 characters." });
         }
 
         var task = await _dbContext.Tasks.FirstOrDefaultAsync(t => t.Id == request.TaskId, cancellationToken);
