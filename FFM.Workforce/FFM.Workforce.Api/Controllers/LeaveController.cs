@@ -174,6 +174,15 @@ namespace FFM.Workforce.Api.Controllers
             };
 
             var result = await _mediator.Send(command, cancellationToken);
+            if (_notificationService != null)
+            {
+                await _notificationService.NotifyAsync(
+                    $"Leave Request {result.Status}",
+                    $"Leave request #{result.Id} ({result.StartDate:yyyy-MM-dd} to {result.EndDate:yyyy-MM-dd}) was {result.Status.ToLower()}.",
+                    category: "hr",
+                    priority: "HIGH",
+                    cancellationToken: cancellationToken);
+            }
             return Ok(ApiResponse<LeaveRequestDto>.Ok(result, $"Leave request {result.Status.ToLower()} successfully."));
         }
 
