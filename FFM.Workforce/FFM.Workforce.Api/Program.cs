@@ -283,6 +283,7 @@ using (var scope = app.Services.CreateScope())
     {
         try
         {
+            await db.Database.MigrateAsync();
             await db.Database.ExecuteSqlRawAsync(@"
                 ALTER TABLE ""Employees"" ADD COLUMN IF NOT EXISTS ""Gender"" text;
                 CREATE TABLE IF NOT EXISTS ""LocationBreadcrumbs"" (
