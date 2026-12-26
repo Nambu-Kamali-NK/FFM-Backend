@@ -174,7 +174,7 @@ builder.Services.AddAuthorization(options =>
 });
 
 // Rate limiting
-var permitLimit = builder.Configuration.GetValue<int>("RateLimit:PermitLimit", 60);
+var permitLimit = builder.Configuration.GetValue<int>("RateLimit:PermitLimit", 300);
 var windowMinutes = builder.Configuration.GetValue<int>("RateLimit:WindowMinutes", 1);
 
 builder.Services.AddRateLimiter(options =>
