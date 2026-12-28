@@ -86,6 +86,18 @@ public class TasksController : ControllerBase
             .Where(e => empIds.Contains(e.Id))
             .ToDictionaryAsync(e => e.Id, e => e.Name, cancellationToken);
 
+        var taskIds = pagedTasks.Select(t => t.Id).ToList();
+        var evidenceByTaskId = await (
+            from ev in _dbContext.VisitEvidences.AsNoTracking()
+            join sv in _dbContext.SiteVisits.AsNoTracking() on ev.SiteVisitId equals sv.Id
+            where taskIds.Contains(sv.TaskId) && ev.EvidenceType == "PHOTO"
+            orderby ev.CapturedAt descending
+            select new { sv.TaskId, ev.FileUrl }
+        ).ToListAsync(cancellationToken);
+        var evidenceMap = evidenceByTaskId
+            .GroupBy(x => x.TaskId)
+            .ToDictionary(g => g.Key, g => g.First().FileUrl);
+
         var items = pagedTasks.Select(t => new
         {
             id = t.Id,
@@ -102,6 +114,7 @@ public class TasksController : ControllerBase
             scheduledStart = t.ScheduledStart,
             scheduledEnd = t.ScheduledEnd,
             isGeofenceVerified = true,
+            evidencePhoto = evidenceMap.TryGetValue(t.Id, out var evUrl) ? evUrl : null,
             createdAt = t.CreatedAt,
             updatedAt = t.UpdatedAt
         }).ToList();
