@@ -35,7 +35,7 @@ namespace FFM.Workforce.Application.Validators
             When(x => !string.IsNullOrWhiteSpace(x.Mobile), () =>
             {
                 RuleFor(x => x.Mobile)
-                    .Matches(@"^\+?[0-9\s\-]{10,20}$").WithMessage("Mobile must contain 10‑15 digits (optional leading +).");
+                    .Matches(@"^\+[1-9]\d{6,14}$").WithMessage("Mobile must be a valid E.164 number (e.g. +919876543210).");
             });
 
             When(x => x.ManagerId.HasValue, () =>

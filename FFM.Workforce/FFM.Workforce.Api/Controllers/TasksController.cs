@@ -218,6 +218,24 @@ public class TasksController : ControllerBase
         });
     }
 
+    public record DeleteTaskRequest(int TaskId);
+
+    [HttpPost("delete")]
+    public async Task<IActionResult> DeleteTask([FromBody] DeleteTaskRequest request, CancellationToken cancellationToken)
+    {
+        if (request == null || request.TaskId <= 0)
+            return BadRequest(new { success = false, message = "A valid TaskId is required." });
+
+        var task = await _dbContext.Tasks.FirstOrDefaultAsync(t => t.Id == request.TaskId, cancellationToken);
+        if (task == null)
+            return NotFound(new { success = false, message = $"Task with ID {request.TaskId} not found." });
+
+        _dbContext.Tasks.Remove(task);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        return Ok(new { success = true, message = $"Task {task.TaskNumber} deleted successfully." });
+    }
+
     public record AssignTaskRequest(int TaskId, int EmployeeId);
 
     [HttpPost("assign")]

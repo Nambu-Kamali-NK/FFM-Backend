@@ -65,3 +65,5 @@ build.log
 
 # Reference project folders
 MM 1/
+.neon
+node_modules/
