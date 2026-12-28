@@ -89,7 +89,7 @@ public class TasksController : ControllerBase
         var taskIds = pagedTasks.Select(t => t.Id).ToList();
         var evidenceByTaskId = await (
             from ev in _dbContext.VisitEvidences.AsNoTracking()
-            join sv in _dbContext.SiteVisits.AsNoTracking() on ev.SiteVisitId equals sv.Id
+            join sv in _dbContext.Visits.AsNoTracking() on ev.VisitId equals sv.Id
             where taskIds.Contains(sv.TaskId) && ev.EvidenceType == "PHOTO"
             orderby ev.CapturedAt descending
             select new { sv.TaskId, ev.FileUrl }
