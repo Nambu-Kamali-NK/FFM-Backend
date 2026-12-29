@@ -273,6 +273,12 @@ namespace FFM.Workforce.Api.Controllers
                 return StatusCode(StatusCodes.Status500InternalServerError, ApiResponse<object>.Fail("INTERNAL_ERROR", "Employee repository unavailable.", "Server error"));
             }
 
+            var db = HttpContext.RequestServices.GetService<FFM.Workforce.Infrastructure.WorkforceDbContext>();
+            if (db != null && await db.Tasks.AnyAsync(t => t.AssignedEmployeeId == request.Id && t.Status != "COMPLETED" && t.Status != "CANCELLED", cancellationToken))
+            {
+                return BadRequest(ApiResponse<object>.Fail("EMPLOYEE_HAS_ACTIVE_TASKS", "Cannot delete employee: they are currently assigned to active field tasks.", "Validation error"));
+            }
+
             var existingEmp = await repo.GetByIdAsync(request.Id);
             if (existingEmp != null && AuthController.IsUserLoggedIn(existingEmp.UserId))
             {
@@ -309,6 +315,12 @@ namespace FFM.Workforce.Api.Controllers
             if (repo == null)
             {
                 return StatusCode(StatusCodes.Status500InternalServerError, ApiResponse<object>.Fail("INTERNAL_ERROR", "Employee repository unavailable.", "Server error"));
+            }
+
+            var db = HttpContext.RequestServices.GetService<FFM.Workforce.Infrastructure.WorkforceDbContext>();
+            if (db != null && await db.Tasks.AnyAsync(t => t.AssignedEmployeeId == id && t.Status != "COMPLETED" && t.Status != "CANCELLED", cancellationToken))
+            {
+                return BadRequest(ApiResponse<object>.Fail("EMPLOYEE_HAS_ACTIVE_TASKS", "Cannot delete employee: they are currently assigned to active field tasks.", "Validation error"));
             }
 
             var deleted = await repo.DeleteByIdAsync(id);
