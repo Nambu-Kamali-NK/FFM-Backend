@@ -36,11 +36,14 @@ namespace FFM.Workforce.Api.Controllers
         private static readonly ConcurrentDictionary<string, MfaChallengeSession> ActiveMfaChallenges = new();
         private static readonly ConcurrentDictionary<int, string> UserTotpSecrets = new();
 
-        public AuthController(WorkforceDbContext dbContext, IEmailSender emailSender, IConfiguration config)
+        private readonly FFM.Workforce.Api.Services.INotificationService? _notificationService;
+
+        public AuthController(WorkforceDbContext dbContext, IEmailSender emailSender, IConfiguration config, FFM.Workforce.Api.Services.INotificationService? notificationService = null)
         {
             _dbContext = dbContext;
             _emailSender = emailSender;
             _config = config;
+            _notificationService = notificationService;
         }
 
         public record LoginRequest(string Username, string Password, string? DeviceId = null);
@@ -377,12 +380,20 @@ namespace FFM.Workforce.Api.Controllers
 
         [Authorize]
         [HttpPost("logout")]
-        public IActionResult Logout()
+        public async Task<IActionResult> Logout()
         {
             var userId = GetCurrentUserId();
             if (userId > 0)
             {
                 ActiveUserSessions.TryRemove(userId, out _);
+                if (_notificationService != null)
+                {
+                    await _notificationService.NotifyAsync(
+                        "Employee Logged Out",
+                        $"User #{userId} signed out.",
+                        category: "system",
+                        priority: "NORMAL");
+                }
             }
             return Ok(new { success = true, message = "Logged out successfully." });
         }
