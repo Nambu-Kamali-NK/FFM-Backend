@@ -55,7 +55,11 @@ namespace FFM.Workforce.Application.Handlers
                 throw new InvalidOperationException("A leave request already exists for this date range with status PENDING or APPROVED.");
             }
 
-            // 5. Calculate Days Count (BR-LEV-05) — exclude weekends (Saturday & Sunday)
+            // 5. Calculate Days Count (BR-LEV-05) — exclude weekends (Saturday & Sunday) and public holidays
+            bool IsHoliday(DateTime dt) =>
+                (dt.Month == 1 && dt.Day == 1) ||
+                (dt.Month == 12 && dt.Day == 25);
+
             decimal daysCount = 0m;
             if (request.IsHalfDay)
             {
@@ -63,9 +67,9 @@ namespace FFM.Workforce.Application.Handlers
                 {
                     throw new ArgumentException("Half-day leave requests must have identical StartDate and EndDate.");
                 }
-                if (request.StartDate.DayOfWeek == DayOfWeek.Saturday || request.StartDate.DayOfWeek == DayOfWeek.Sunday)
+                if (request.StartDate.DayOfWeek == DayOfWeek.Saturday || request.StartDate.DayOfWeek == DayOfWeek.Sunday || IsHoliday(request.StartDate.Date))
                 {
-                    throw new ArgumentException("Cannot apply half-day leave on a weekend.");
+                    throw new ArgumentException("Cannot apply half-day leave on a weekend or public holiday.");
                 }
                 daysCount = 0.5m;
             }
@@ -73,14 +77,14 @@ namespace FFM.Workforce.Application.Handlers
             {
                 for (var d = request.StartDate.Date; d <= request.EndDate.Date; d = d.AddDays(1))
                 {
-                    if (d.DayOfWeek != DayOfWeek.Saturday && d.DayOfWeek != DayOfWeek.Sunday)
+                    if (d.DayOfWeek != DayOfWeek.Saturday && d.DayOfWeek != DayOfWeek.Sunday && !IsHoliday(d))
                     {
                         daysCount += 1m;
                     }
                 }
                 if (daysCount <= 0m)
                 {
-                    throw new ArgumentException("Selected date range contains only weekends.");
+                    throw new ArgumentException("Selected date range contains only weekends or public holidays.");
                 }
             }
 
